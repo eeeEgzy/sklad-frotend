@@ -91,6 +91,7 @@
   .st-repair { background:#c0392b; color:#fff; }
   .st-line_down { background:#e8710a; color:#fff; }
   .st-planned { background:#f5c518; color:#111; }
+  .st-cancel { background:#8b8f98; color:#fff; }
   .warn-legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--hint); margin:0 0 12px; }
   .warn-legend span { display:inline-flex; align-items:center; gap:4px; }
   .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:10px; }
@@ -547,6 +548,7 @@ route("menu", async () => {
     <button class="menu-btn" onclick="go('deficit')">⚠️ Дефіцит і малі залишки</button>
     <button class="menu-btn" onclick="go('scan')">📷 Сканувати QR обладнання</button>
     ${canReports() ? `<button class="menu-btn" onclick="go('reports')">📊 Звіти (Google Таблиці)</button>` : ""}
+    <button class="menu-btn" onclick="go('orders')">🛒 Замовлення</button>
     <button class="menu-btn" onclick="go('equipment')">🏭 Обладнання та лінії</button>
     ${canUsers() ? `<button class="menu-btn" onclick="go('audit')">📋 Ревізія</button>` : ""}
     <button class="menu-btn" onclick="go('adminlogs')">📜 Історія операцій</button>
@@ -691,6 +693,7 @@ async function createItem(category) {
 route("item", async (id) => {
   render(topbar("Товар", "previous") + `<div class="loading"><div class="spinner"></div><div class="loading-text">Завантаження<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div></div>`);
   const item = await api("/api/items/" + id);
+  CUR_ITEM = item;
   const history = item.history || [];
   let reasons = [];
   try { reasons = await api("/api/reasons"); } catch (_e) {}
@@ -705,6 +708,7 @@ route("item", async (id) => {
       <span class="qty ${item.quantity <= (item.min ?? 4) ? "low" : ""}">${item.quantity} ${uLabel(item.unit)}</span>
     </div>
     ${canWriteOff() ? itemControls(item, reasons) : ""}
+    <button class="btn secondary" style="width:100%;margin:10px 0" onclick="orderFromItem()">🛒 Додати в замовлення</button>
     ${canUsers() ? `<div class="form"><label for="minqty">Мінімальний залишок (при ньому приходить сповіщення в Telegram)</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="minqty" value="${item.min_qty ?? ""}" placeholder="за замовч. ${Number(item.min)}" min="0" inputmode="numeric" style="flex:1"><button class="btn" onclick="saveMinQty(${item.id})">Зберегти</button></div></div>` : ""}
     <h2>Історія операцій</h2>` +
     (history.length
@@ -1618,6 +1622,168 @@ async function partClearEmpty() {
     go("parts", PARTS.eqId);
   } catch (e) {
     toast(e.message);
+  }
+}
+
+// ================= ЗАМОВЛЕННЯ (вносять і бачать усі; змінюють і звіт — механік і вище) =================
+let CUR_ITEM = null;
+const ORDER_STATUS = {
+  new: ["Потрібно замовити", "st-planned"],
+  ordered: ["Замовлено", "st-maintenance"],
+  received: ["Отримано", "st-work"],
+  cancelled: ["Скасовано", "st-cancel"],
+};
+const ORDER_FILTERS = [["active", "Активні"], ["new", "Нові"], ["ordered", "Замовлено"], ["received", "Отримано"], ["cancelled", "Скасовано"], ["all", "Усі"]];
+let ORD = { filter: "active", rows: [], deleteMode: false };
+
+function canOrders() {
+  return ["admin", "manager", "director", "editor"].includes(ME?.role);
+}
+
+function orderBadge(st) {
+  const s = ORDER_STATUS[st] || ORDER_STATUS.new;
+  return `<span class="st ${s[1]}">${s[0]}</span>`;
+}
+
+const LOADING_HTML = `<div class="loading"><div class="spinner"></div><div class="loading-text">Завантаження<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div></div>`;
+
+route("orders", async () => {
+  if (!EQLIST.length) { try { EQLIST = await api("/api/equipment/list"); } catch (_e) {} }
+  ORD.deleteMode = false;
+  render(topbar("🛒 Замовлення", "menu") + LOADING_HTML);
+  await loadOrders();
+});
+
+async function loadOrders() {
+  ORD.rows = await api("/api/orders?status=" + ORD.filter);
+  renderOrders();
+}
+
+function renderOrders() {
+  const manage = canOrders();   // механік і вище: зміна статусу, звіт
+  const chips = ORDER_FILTERS.map(([k, l]) => `<button class="btn ${ORD.filter === k ? "" : "secondary"}" onclick="ordFilter('${k}')">${l}</button>`).join("");
+  const cards = ORD.rows.map((o, i) => `<div class="card ${manage ? "click" : ""} ${ORD.deleteMode ? "deleting" : ""}" ${manage ? `onclick="ordClick(${i})"` : ""}><div class="card-main"><div class="title">${esc(o.name)}</div><div class="sub"><b>${Number(o.qty)} ${uLabel(o.unit)}</b>${o.equipment ? " · " + esc(o.equipment) : ""}${o.note ? "<br>📝 " + esc(o.note) : ""}<br>👤 ${esc(o.created_by)} · ${fmtDate(o.created_at)}</div></div>${ORD.deleteMode ? "<span>✕</span>" : orderBadge(o.status)}</div>`).join("");
+  render(
+    topbar("🛒 Замовлення", "menu") +
+    `<div class="chips" id="ordchips">${chips}</div>
+     <div class="row" style="margin-bottom:10px"><button class="btn" style="flex:1" onclick="ordNew()">＋ Нове замовлення</button>${canUsers() ? `<button class="btn danger" onclick="ordToggleDelete()">${ORD.deleteMode ? "Готово" : "－ Видалити"}</button>` : ""}</div>` +
+    (ORD.deleteMode ? `<p class="hint" style="color:#e0433a">Режим видалення: натисни на замовлення, яке треба прибрати.</p>` : (manage ? `<p class="hint">Натисни на замовлення, щоб змінити його або статус (Замовлено, Отримано, Скасовано).</p>` : `<p class="hint">Тут можна додати замовлення та переглянути список. Статуси змінює механік, зав складу, керівник або адмін.</p>`)) +
+    (cards || `<div class="empty">Замовлень немає</div>`) +
+    (!manage ? "" : `<h2>📤 Звіт у Google Таблицю</h2>
+     <p class="hint">Вивантажує список в окремий аркуш таблиці. Щоб інша людина його відкрила, дай їй доступ у самій Google Таблиці («Поділитися»).</p>
+     <div class="row"><button class="btn" style="flex:1" onclick="ordExport('active')">Активні</button><button class="btn secondary" style="flex:1" onclick="ordExport('all')">Усі замовлення</button></div>
+     <div id="ordstatus" class="hint"></div>`)
+  );
+}
+
+async function ordFilter(k) {
+  ORD.filter = k;
+  ORD.deleteMode = false;
+  render(topbar("🛒 Замовлення", "menu") + LOADING_HTML);
+  try { await loadOrders(); } catch (e) { toast(e.message); }
+}
+
+function ordToggleDelete() {
+  ORD.deleteMode = !ORD.deleteMode;
+  renderOrders();
+}
+
+function ordClick(i) {
+  const o = ORD.rows[i];
+  if (!o) return;
+  if (ORD.deleteMode) return ordDelete(o);
+  ordEdit(o);
+}
+
+function orderFields(o, withStatus) {
+  const eqOptions = [{ value: "", label: "— не вказувати —" }].concat(
+    EQLIST.map(e => ({ value: String(e.id), label: `${e.workshop} · ${e.line} · ${e.name}` })));
+  const f = [
+    { id: "name", label: "Що замовити (деталь)", value: o ? o.name : "", placeholder: "напр. Підшипник 6204 2RS" },
+    { id: "qty", label: "Кількість", type: "number", value: String(o ? o.qty : 1) },
+    { id: "unit", label: "Одиниця", type: "select", value: o ? o.unit : "шт", options: UNIT_OPTIONS },
+    { id: "equipment_id", label: "Для обладнання (необов’язково)", type: "select", value: o && o.equipment_id ? String(o.equipment_id) : "", options: eqOptions },
+    { id: "note", label: "Примітка (необов’язково)", type: "textarea", value: o ? o.note : "", placeholder: "розмір, виробник, артикул" },
+  ];
+  if (withStatus) {
+    f.push({ id: "status", label: "Статус", type: "select", value: o.status, options: Object.entries(ORDER_STATUS).map(([value, v]) => ({ value, label: v[0] })) });
+  }
+  return f;
+}
+
+function orderBody(res) {
+  return {
+    name: res.name.trim(),
+    qty: parseInt(res.qty, 10),
+    unit: res.unit,
+    equipment_id: res.equipment_id ? Number(res.equipment_id) : null,
+    note: res.note.trim(),
+  };
+}
+
+async function ordNew(prefill) {
+  if (!EQLIST.length) { try { EQLIST = await api("/api/equipment/list"); } catch (_e) {} }
+  const res = await askForm("Нове замовлення", orderFields(prefill || null, false));
+  if (!res) return;
+  const body = orderBody(res);
+  if (!body.name) return toast("Вкажи, що потрібно замовити");
+  if (!Number.isInteger(body.qty) || body.qty < 1) return toast("Кількість — ціле число від 1");
+  try {
+    await api("/api/orders", { method: "POST", body });
+    toast("Додано в замовлення");
+    if (document.getElementById("ordchips")) await loadOrders();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function orderFromItem() {
+  if (!CUR_ITEM) return;
+  ordNew({ name: CUR_ITEM.name, qty: 1, unit: CUR_ITEM.unit || "шт", equipment_id: null, note: "", status: "new" });
+}
+
+async function ordEdit(o) {
+  const res = await askForm("Замовлення", orderFields(o, true));
+  if (!res) return;
+  const body = orderBody(res);
+  body.status = res.status;
+  if (!body.name) return toast("Вкажи, що потрібно замовити");
+  if (!Number.isInteger(body.qty) || body.qty < 1) return toast("Кількість — ціле число від 1");
+  try {
+    await api("/api/orders/" + o.id, { method: "POST", body });
+    toast("Збережено");
+    await loadOrders();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function ordDelete(o) {
+  if (!(await confirmDlg(`Видалити замовлення «${o.name}»?`))) return;
+  try {
+    await api("/api/orders/" + o.id, { method: "DELETE" });
+    ORD.rows = ORD.rows.filter(x => x.id !== o.id);
+    toast("Видалено");
+    renderOrders();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function shareLink(url, text) {
+  const link = "https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text || "");
+  if (tg && typeof tg.openTelegramLink === "function") tg.openTelegramLink(link);
+  else window.open(link, "_blank");
+}
+
+async function ordExport(scope) {
+  const status = document.getElementById("ordstatus");
+  if (status) status.textContent = "⏳ Формую таблицю…";
+  try {
+    const r = await api("/api/orders/sheet", { method: "POST", body: { scope } });
+    if (status) status.innerHTML = `✅ Готово, позицій: ${Number(r.count)}.<br><a href="${esc(r.url)}" target="_blank" onclick="return openLink(this.href)">Відкрити таблицю</a><br><button class="btn secondary" style="margin-top:8px" data-url="${esc(r.url)}" onclick="shareLink(this.dataset.url, 'Замовлення деталей')">✈️ Переслати посилання в Telegram</button>`;
+  } catch (e) {
+    if (status) status.textContent = "❌ " + e.message;
   }
 }
 
