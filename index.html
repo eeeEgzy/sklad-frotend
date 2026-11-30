@@ -296,7 +296,7 @@ function itemCard(i, showCategory = true) {
       <div class="title">${esc(i.name)}</div>
       ${showCategory ? `<div class="sub">${esc(i.category || "")}</div>` : ""}
     </div>
-    <span class="qty ${i.quantity <= (i.min ?? 4) ? "low" : ""}">${i.quantity} ${uLabel(i.unit)}</span>
+    <span class="qty ${i.quantity <= (i.min ?? 3) ? "low" : ""}">${i.quantity} ${uLabel(i.unit)}</span>
   </div>`;
 }
 
@@ -705,7 +705,7 @@ route("item", async (id) => {
         <div class="title">${esc(item.name)}</div>
         <div class="sub">${esc(item.category)}</div>
       </div>
-      <span class="qty ${item.quantity <= (item.min ?? 4) ? "low" : ""}">${item.quantity} ${uLabel(item.unit)}</span>
+      <span class="qty ${item.quantity <= (item.min ?? 3) ? "low" : ""}">${item.quantity} ${uLabel(item.unit)}</span>
     </div>
     ${canWriteOff() ? itemControls(item, reasons) : ""}
     <button class="btn secondary" style="width:100%;margin:10px 0" onclick="orderFromItem()">🛒 Додати в замовлення</button>
@@ -778,7 +778,7 @@ route("deficit", async () => {
   const [rows, log] = await Promise.all([api("/api/deficit"), api("/api/deficit/log?limit=50").catch(() => [])]);
   render(
     topbar("⚠️ Дефіцит", "menu") +
-    `<p class="hint">Показані товари, залишок яких не більший за мінімальний (за замовчуванням 5).</p>` +
+    `<p class="hint">Показані товари, залишок яких не більший за мінімальний (за замовчуванням 3).</p>` +
     (rows.length ? rows.map(i => itemCard(i)).join("") : `<div class="empty">Товарів із критично малим залишком немає</div>`) +
     `<h2>📒 Журнал сповіщень про дефіцит</h2>` +
     (log.length
