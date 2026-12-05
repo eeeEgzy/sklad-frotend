@@ -8,7 +8,7 @@
 <title>Склад</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  /* Світла тема примусово: чорний текст на білому, незалежно від теми Telegram/браузера */
+
   :root {
     color-scheme: light;
     --bg: #ffffff;
@@ -103,7 +103,7 @@
   .qrgrid { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:14px; }
   .qrcard { background:#fff; border:1px solid var(--border); border-radius:12px; padding:8px; text-align:center; font-size:13px; font-weight:600; }
   .qrcard img { width:100%; max-width:150px; display:block; margin:0 auto 4px; }
-  /* індикатор завантаження: крутиться кільце, текст і крапки блимають */
+
   .loading { display:flex; flex-direction:column; align-items:center; gap:14px; padding:48px 0; color:var(--hint); }
   .spinner { width:38px; height:38px; border:4px solid var(--border); border-top-color:#111; border-radius:50%; animation: spin .8s linear infinite; }
   .loading-text { font-size:16px; animation: blink 1.2s ease-in-out infinite; }
@@ -128,7 +128,7 @@
   .modal h2 { margin-top: 0; }
   .modal { box-sizing: border-box; max-height: 90vh; overflow-y: auto; overflow-x: hidden; }
   .modal input, .modal select, .modal textarea { max-width: 100%; min-width: 0; box-sizing: border-box; }
-  /* iOS розтягує поля дати/часу за межі вікна — тримаємо їх у ширину контейнера */
+
   input[type="datetime-local"], input[type="date"], input[type="time"] {
     -webkit-appearance: none; appearance: none;
     display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
@@ -208,7 +208,6 @@ const initData = (tg && tg.initData) ? tg.initData : "";
 let ME = null;
 const app = document.getElementById("app");
 
-// Нативна кнопка «Назад» у шапці Telegram (замість хрестика)
 const HAS_TG_BACK = Boolean(tg && tg.BackButton && tg.isVersionAtLeast && tg.isVersionAtLeast("6.1"));
 let pendingBack = null;
 let currentBack = null;
@@ -264,7 +263,6 @@ function canEquip() {
   return ["admin", "manager", "editor"].includes(ME?.role);
 }
 
-// керівник: може міняти статуси обладнання/ліній, але не структуру
 function canEquipStatus() {
   return ["admin", "manager", "editor", "director"].includes(ME?.role);
 }
@@ -273,7 +271,6 @@ function canReports() {
   return ["admin", "manager", "editor", "assistant", "director"].includes(ME?.role);
 }
 
-// керівник лише переглядає склад: без списання й поповнення
 function canWriteOff() {
   return Boolean(ME) && ME.role !== "director";
 }
@@ -375,7 +372,6 @@ async function api(path, { method = "GET", body } = {}) {
 const ROLE_LABELS = { admin: "Адмін", manager: "Зав складу", director: "Керівник", editor: "Механік", assistant: "Помічник складу", worker: "Працівник" };
 const ROLE_COLORS = { admin: "#2481cc", manager: "#8e44ad", director: "#c0392b", editor: "#388a34", assistant: "#16a0a0", worker: "#e09f3a" };
 
-// одиниця виміру: «шт» показуємо з крапкою, м/см/мм — як є
 function uLabel(u) {
   return !u || u === "шт" ? "шт." : esc(u);
 }
@@ -452,9 +448,6 @@ async function go(name, ...args) {
   }
 }
 
-// ================= МАРШРУТИ =================
-
-// ================= ПРОФІЛЬ (імʼя та логін, заповнюється один раз) =================
 function renderProfile(gate) {
   const done = ME && ME.profile_done;
   render(
@@ -548,7 +541,6 @@ route("menu", async () => {
     <button class="menu-btn" onclick="go('deficit')">⚠️ Дефіцит і малі залишки</button>
     <button class="menu-btn" onclick="go('scan')">📷 Сканувати QR обладнання</button>
     ${canReports() ? `<button class="menu-btn" onclick="go('reports')">📊 Звіти (Google Таблиці)</button>` : ""}
-    <button class="menu-btn" onclick="go('orders')">🛒 Замовлення</button>
     <button class="menu-btn" onclick="go('equipment')">🏭 Обладнання та лінії</button>
     ${canUsers() ? `<button class="menu-btn" onclick="go('audit')">📋 Ревізія</button>` : ""}
     <button class="menu-btn" onclick="go('adminlogs')">📜 Історія операцій</button>
@@ -693,7 +685,6 @@ async function createItem(category) {
 route("item", async (id) => {
   render(topbar("Товар", "previous") + `<div class="loading"><div class="spinner"></div><div class="loading-text">Завантаження<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div></div>`);
   const item = await api("/api/items/" + id);
-  CUR_ITEM = item;
   const history = item.history || [];
   let reasons = [];
   try { reasons = await api("/api/reasons"); } catch (_e) {}
@@ -708,7 +699,6 @@ route("item", async (id) => {
       <span class="qty ${item.quantity <= (item.min ?? 3) ? "low" : ""}">${item.quantity} ${uLabel(item.unit)}</span>
     </div>
     ${canWriteOff() ? itemControls(item, reasons) : ""}
-    <button class="btn secondary" style="width:100%;margin:10px 0" onclick="orderFromItem()">🛒 Додати в замовлення</button>
     ${canUsers() ? `<div class="form"><label for="minqty">Мінімальний залишок (при ньому приходить сповіщення в Telegram)</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="minqty" value="${item.min_qty ?? ""}" placeholder="за замовч. ${Number(item.min)}" min="0" inputmode="numeric" style="flex:1"><button class="btn" onclick="saveMinQty(${item.id})">Зберегти</button></div></div>` : ""}
     <h2>Історія операцій</h2>` +
     (history.length
@@ -723,7 +713,7 @@ async function changeItemQty(itemId, sign) {
   if (!Number.isInteger(amount) || amount < 1) return toast("Вкажи ціле число більше нуля");
   try {
     const body = { delta: sign * amount };
-    if (sign < 0 && reason) body.reason = reason;   // примітка необов’язкова
+    if (sign < 0 && reason) body.reason = reason;
     const eqv = document.getElementById("eqsel")?.value;
     if (sign < 0 && eqv) body.equipment_id = Number(eqv);
     await api(`/api/items/${itemId}/qty`, { method: "POST", body });
@@ -787,7 +777,6 @@ route("deficit", async () => {
   );
 });
 
-// ================= QR ОБЛАДНАННЯ =================
 async function fetchQrUrl(equipId) {
   const response = await fetch(`${API_BASE}/api/equipment/${equipId}/qr`, {
     headers: { "X-Telegram-Init-Data": initData }
@@ -1137,7 +1126,6 @@ async function saveMinQty(itemId) {
   }
 }
 
-// ================= РЕВІЗІЯ (зав складу / адмін) =================
 let AUDIT_CATS = [];
 let auditScope = "";
 
@@ -1204,7 +1192,6 @@ function renderAuditResult(r) {
   );
 }
 
-// ================= ОБЛАДНАННЯ ТА ЛІНІЇ (бачать усі; статуси міняють керівник і механік+; структуру — механік+) =================
 const EQ_STATUS = {
   work: ["Працює", "st-work", "🟢"],
   maintenance: ["Планове ТО", "st-maintenance", "🟡"],
@@ -1212,13 +1199,13 @@ const EQ_STATUS = {
   line_down: ["Лінія не працює", "st-line_down", "⚫"],
 };
 const EQ_RANK = { work: 0, planned: 1, maintenance: 2, repair: 3, line_down: 4 };
-// колір трикутника: [заливка, обводка, знак «!»]
+
 const WARN_COLORS = {
-  work: ["#2fa84f", "#1f7a3d", "#ffffff"],        // зелений — працює
-  maintenance: ["#2f6fed", "#1d4fb8", "#ffffff"], // синій  — планове ТО
-  planned: ["#f5c518", "#b38f00", "#111111"],     // жовтий — ТО/ремонт заплановано попереду
-  repair: ["#e0433a", "#a82a22", "#ffffff"],      // червоний — ремонт
-  line_down: ["#f2862b", "#b85f0b", "#ffffff"],   // оранжевий — лінія не працює
+  work: ["#2fa84f", "#1f7a3d", "#ffffff"],
+  maintenance: ["#2f6fed", "#1d4fb8", "#ffffff"],
+  planned: ["#f5c518", "#b38f00", "#111111"],
+  repair: ["#e0433a", "#a82a22", "#ffffff"],
+  line_down: ["#f2862b", "#b85f0b", "#ffffff"],
 };
 
 function warnIcon(kind, size = 16) {
@@ -1226,13 +1213,11 @@ function warnIcon(kind, size = 16) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="vertical-align:-3px" aria-hidden="true"><path d="M12 3 L22.5 21 H1.5 Z" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.6" stroke-linejoin="round"/><rect x="11" y="9" width="2" height="6.5" rx="1" fill="${c[2]}"/><circle cx="12" cy="18" r="1.2" fill="${c[2]}"/></svg>`;
 }
 
-// що показувати біля лінії: поточний стан, а якщо все працює, але щось заплановано — жовтий
 function healthKind(l) {
   if (l.health !== "work") return l.health;
   return (l.next || l.equipment.some(e => e.next)) ? "planned" : "work";
 }
 
-// біля цеху/лінії значок лише коли є що показати; якщо все працює — без значка
 function chipIcon(kind) {
   return kind === "work" ? "" : warnIcon(kind) + " ";
 }
@@ -1284,8 +1269,8 @@ route("equipment", async (lineId) => {
 });
 
 function renderEquipment(typed = "") {
-  const edit = canEquip();          // додавати/видаляти лінії та обладнання
-  const stat = canEquipStatus();    // змінювати статуси
+  const edit = canEquip();
+  const stat = canEquipStatus();
   const inWs = EQ.lines.filter(l => l.workshop === EQ.workshop);
   const line = curLine();
 
@@ -1493,7 +1478,6 @@ async function partSearch() {
   }
 }
 
-// ================= ДЕТАЛІ ОБЛАДНАННЯ (бачать усі, змінює зав складу / адмін) =================
 let PARTS = { eqId: null, data: null, deleteMode: false };
 
 route("parts", async (eqId) => {
@@ -1622,168 +1606,6 @@ async function partClearEmpty() {
     go("parts", PARTS.eqId);
   } catch (e) {
     toast(e.message);
-  }
-}
-
-// ================= ЗАМОВЛЕННЯ (вносять і бачать усі; змінюють і звіт — механік і вище) =================
-let CUR_ITEM = null;
-const ORDER_STATUS = {
-  new: ["Потрібно замовити", "st-planned"],
-  ordered: ["Замовлено", "st-maintenance"],
-  received: ["Отримано", "st-work"],
-  cancelled: ["Скасовано", "st-cancel"],
-};
-const ORDER_FILTERS = [["active", "Активні"], ["new", "Нові"], ["ordered", "Замовлено"], ["received", "Отримано"], ["cancelled", "Скасовано"], ["all", "Усі"]];
-let ORD = { filter: "active", rows: [], deleteMode: false };
-
-function canOrders() {
-  return ["admin", "manager", "director", "editor"].includes(ME?.role);
-}
-
-function orderBadge(st) {
-  const s = ORDER_STATUS[st] || ORDER_STATUS.new;
-  return `<span class="st ${s[1]}">${s[0]}</span>`;
-}
-
-const LOADING_HTML = `<div class="loading"><div class="spinner"></div><div class="loading-text">Завантаження<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div></div>`;
-
-route("orders", async () => {
-  if (!EQLIST.length) { try { EQLIST = await api("/api/equipment/list"); } catch (_e) {} }
-  ORD.deleteMode = false;
-  render(topbar("🛒 Замовлення", "menu") + LOADING_HTML);
-  await loadOrders();
-});
-
-async function loadOrders() {
-  ORD.rows = await api("/api/orders?status=" + ORD.filter);
-  renderOrders();
-}
-
-function renderOrders() {
-  const manage = canOrders();   // механік і вище: зміна статусу, звіт
-  const chips = ORDER_FILTERS.map(([k, l]) => `<button class="btn ${ORD.filter === k ? "" : "secondary"}" onclick="ordFilter('${k}')">${l}</button>`).join("");
-  const cards = ORD.rows.map((o, i) => `<div class="card ${manage ? "click" : ""} ${ORD.deleteMode ? "deleting" : ""}" ${manage ? `onclick="ordClick(${i})"` : ""}><div class="card-main"><div class="title">${esc(o.name)}</div><div class="sub"><b>${Number(o.qty)} ${uLabel(o.unit)}</b>${o.equipment ? " · " + esc(o.equipment) : ""}${o.note ? "<br>📝 " + esc(o.note) : ""}<br>👤 ${esc(o.created_by)} · ${fmtDate(o.created_at)}</div></div>${ORD.deleteMode ? "<span>✕</span>" : orderBadge(o.status)}</div>`).join("");
-  render(
-    topbar("🛒 Замовлення", "menu") +
-    `<div class="chips" id="ordchips">${chips}</div>
-     <div class="row" style="margin-bottom:10px"><button class="btn" style="flex:1" onclick="ordNew()">＋ Нове замовлення</button>${canUsers() ? `<button class="btn danger" onclick="ordToggleDelete()">${ORD.deleteMode ? "Готово" : "－ Видалити"}</button>` : ""}</div>` +
-    (ORD.deleteMode ? `<p class="hint" style="color:#e0433a">Режим видалення: натисни на замовлення, яке треба прибрати.</p>` : (manage ? `<p class="hint">Натисни на замовлення, щоб змінити його або статус (Замовлено, Отримано, Скасовано).</p>` : `<p class="hint">Тут можна додати замовлення та переглянути список. Статуси змінює механік, зав складу, керівник або адмін.</p>`)) +
-    (cards || `<div class="empty">Замовлень немає</div>`) +
-    (!manage ? "" : `<h2>📤 Звіт у Google Таблицю</h2>
-     <p class="hint">Вивантажує список в окремий аркуш таблиці. Щоб інша людина його відкрила, дай їй доступ у самій Google Таблиці («Поділитися»).</p>
-     <div class="row"><button class="btn" style="flex:1" onclick="ordExport('active')">Активні</button><button class="btn secondary" style="flex:1" onclick="ordExport('all')">Усі замовлення</button></div>
-     <div id="ordstatus" class="hint"></div>`)
-  );
-}
-
-async function ordFilter(k) {
-  ORD.filter = k;
-  ORD.deleteMode = false;
-  render(topbar("🛒 Замовлення", "menu") + LOADING_HTML);
-  try { await loadOrders(); } catch (e) { toast(e.message); }
-}
-
-function ordToggleDelete() {
-  ORD.deleteMode = !ORD.deleteMode;
-  renderOrders();
-}
-
-function ordClick(i) {
-  const o = ORD.rows[i];
-  if (!o) return;
-  if (ORD.deleteMode) return ordDelete(o);
-  ordEdit(o);
-}
-
-function orderFields(o, withStatus) {
-  const eqOptions = [{ value: "", label: "— не вказувати —" }].concat(
-    EQLIST.map(e => ({ value: String(e.id), label: `${e.workshop} · ${e.line} · ${e.name}` })));
-  const f = [
-    { id: "name", label: "Що замовити (деталь)", value: o ? o.name : "", placeholder: "напр. Підшипник 6204 2RS" },
-    { id: "qty", label: "Кількість", type: "number", value: String(o ? o.qty : 1) },
-    { id: "unit", label: "Одиниця", type: "select", value: o ? o.unit : "шт", options: UNIT_OPTIONS },
-    { id: "equipment_id", label: "Для обладнання (необов’язково)", type: "select", value: o && o.equipment_id ? String(o.equipment_id) : "", options: eqOptions },
-    { id: "note", label: "Примітка (необов’язково)", type: "textarea", value: o ? o.note : "", placeholder: "розмір, виробник, артикул" },
-  ];
-  if (withStatus) {
-    f.push({ id: "status", label: "Статус", type: "select", value: o.status, options: Object.entries(ORDER_STATUS).map(([value, v]) => ({ value, label: v[0] })) });
-  }
-  return f;
-}
-
-function orderBody(res) {
-  return {
-    name: res.name.trim(),
-    qty: parseInt(res.qty, 10),
-    unit: res.unit,
-    equipment_id: res.equipment_id ? Number(res.equipment_id) : null,
-    note: res.note.trim(),
-  };
-}
-
-async function ordNew(prefill) {
-  if (!EQLIST.length) { try { EQLIST = await api("/api/equipment/list"); } catch (_e) {} }
-  const res = await askForm("Нове замовлення", orderFields(prefill || null, false));
-  if (!res) return;
-  const body = orderBody(res);
-  if (!body.name) return toast("Вкажи, що потрібно замовити");
-  if (!Number.isInteger(body.qty) || body.qty < 1) return toast("Кількість — ціле число від 1");
-  try {
-    await api("/api/orders", { method: "POST", body });
-    toast("Додано в замовлення");
-    if (document.getElementById("ordchips")) await loadOrders();
-  } catch (e) {
-    toast(e.message);
-  }
-}
-
-function orderFromItem() {
-  if (!CUR_ITEM) return;
-  ordNew({ name: CUR_ITEM.name, qty: 1, unit: CUR_ITEM.unit || "шт", equipment_id: null, note: "", status: "new" });
-}
-
-async function ordEdit(o) {
-  const res = await askForm("Замовлення", orderFields(o, true));
-  if (!res) return;
-  const body = orderBody(res);
-  body.status = res.status;
-  if (!body.name) return toast("Вкажи, що потрібно замовити");
-  if (!Number.isInteger(body.qty) || body.qty < 1) return toast("Кількість — ціле число від 1");
-  try {
-    await api("/api/orders/" + o.id, { method: "POST", body });
-    toast("Збережено");
-    await loadOrders();
-  } catch (e) {
-    toast(e.message);
-  }
-}
-
-async function ordDelete(o) {
-  if (!(await confirmDlg(`Видалити замовлення «${o.name}»?`))) return;
-  try {
-    await api("/api/orders/" + o.id, { method: "DELETE" });
-    ORD.rows = ORD.rows.filter(x => x.id !== o.id);
-    toast("Видалено");
-    renderOrders();
-  } catch (e) {
-    toast(e.message);
-  }
-}
-
-function shareLink(url, text) {
-  const link = "https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text || "");
-  if (tg && typeof tg.openTelegramLink === "function") tg.openTelegramLink(link);
-  else window.open(link, "_blank");
-}
-
-async function ordExport(scope) {
-  const status = document.getElementById("ordstatus");
-  if (status) status.textContent = "⏳ Формую таблицю…";
-  try {
-    const r = await api("/api/orders/sheet", { method: "POST", body: { scope } });
-    if (status) status.innerHTML = `✅ Готово, позицій: ${Number(r.count)}.<br><a href="${esc(r.url)}" target="_blank" onclick="return openLink(this.href)">Відкрити таблицю</a><br><button class="btn secondary" style="margin-top:8px" data-url="${esc(r.url)}" onclick="shareLink(this.dataset.url, 'Замовлення деталей')">✈️ Переслати посилання в Telegram</button>`;
-  } catch (e) {
-    if (status) status.textContent = "❌ " + e.message;
   }
 }
 
