@@ -321,6 +321,16 @@ function confirmDlg(msg) {
   });
 }
 
+function alertDlg(msg) {
+  return new Promise(resolve => {
+    if (tg && typeof tg.showAlert === "function" && tg.isVersionAtLeast && tg.isVersionAtLeast("6.2")) {
+      try { tg.showAlert(String(msg), () => resolve()); return; } catch (_e) {}
+    }
+    window.alert(String(msg));
+    resolve();
+  });
+}
+
 function askForm(title, fields) {
   return new Promise(resolve => {
     const ov = document.createElement("div");
@@ -406,7 +416,14 @@ function eqSelectHtml() {
   if (!EQLIST.length) return "";
   const groups = {};
   EQLIST.forEach(e => { const k = `${e.workshop} · ${e.line}`; (groups[k] = groups[k] || []).push(e); });
-  return `<select id="eqsel"><option value="">На яке обладнання списали (необов’язково)</option>${Object.entries(groups).map(([k, arr]) => `<optgroup label="${esc(k)}">${arr.map(e => `<option value="${Number(e.id)}">${esc(e.name)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+  return `<select id="eqsel" onchange="eqChanged()"><option value="">На яке обладнання списали (необов’язково)</option>${Object.entries(groups).map(([k, arr]) => `<optgroup label="${esc(k)}">${arr.map(e => `<option value="${Number(e.id)}">${esc(e.name)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+}
+
+function eqChanged() {
+  const reason = document.getElementById("reason");
+  if (!reason) return;
+  const chosen = Boolean(document.getElementById("eqsel")?.value);
+  reason.placeholder = chosen ? "Примітка: куди саме списали (обов’язково)" : "Примітка до списання (необов’язково)";
 }
 
 function itemControls(item, reasons) {
@@ -712,10 +729,15 @@ async function changeItemQty(itemId, sign) {
   const amount = parseInt(document.getElementById("qty").value, 10);
   const reason = (document.getElementById("reason").value || "").trim();
   if (!Number.isInteger(amount) || amount < 1) return toast("Вкажи ціле число більше нуля");
+  const eqv = document.getElementById("eqsel")?.value;
+  if (sign < 0 && eqv && !reason) {
+    await alertDlg("Вкажіть, куди списали");
+    document.getElementById("reason")?.focus();
+    return;
+  }
   try {
     const body = { delta: sign * amount };
     if (sign < 0 && reason) body.reason = reason;
-    const eqv = document.getElementById("eqsel")?.value;
     if (sign < 0 && eqv) body.equipment_id = Number(eqv);
     await api(`/api/items/${itemId}/qty`, { method: "POST", body });
     toast("Залишок оновлено");
