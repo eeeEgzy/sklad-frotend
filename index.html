@@ -1498,7 +1498,7 @@ function renderParts(typedName = "", typedDetails = "") {
   const statusBlock =
     `<div class="card"><div class="card-main"><div class="title">Поточний статус</div><div class="sub">${st.status !== "work" ? eqRange(st.from, st.until) + (st.source === "line" ? " (через лінію)" : "") + (st.note ? " · " + esc(st.note) : "") : "Без обмежень"}</div></div>${stBadge(st.status)}</div>` +
     `<div class="row" style="margin-bottom:10px">${canEquipStatus() ? `<button class="btn" style="flex:1" onclick="partsChangeStatus()">⚙️ Змінити статус</button>` : ""}<button class="btn secondary" style="flex:1" onclick="showEquipQR(${Number(d.equipment.id)}, '${enc(d.equipment.name)}')">📱 QR-код</button></div>`;
-  const usageBlock = `<h2>🛠 Списано на це обладнання (30 днів)</h2>` +
+  const usageBlock = `<h2>🛠 Списано на це обладнання (весь час)</h2>` +
     ((d.usage || []).length
       ? d.usage.map(u => `<div class="card click" onclick="go('item', ${Number(u.item_id)})"><div class="card-main"><div class="title">${esc(u.name)}</div></div><span class="qty">${Number(u.qty)} ${uLabel(u.unit)}</span></div>`).join("")
       : `<div class="empty">Списань на це обладнання не було</div>`);
