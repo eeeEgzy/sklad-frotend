@@ -1615,9 +1615,11 @@ async function partClearEmpty() {
 
 const LOADING_HTML = `<div class="loading"><div class="spinner"></div><div class="loading-text">Завантаження<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div></div>`;
 
-function fmtMh(n) {
-  if (n === null || n === undefined || n === "") return "—";
-  return Number(n).toLocaleString("uk-UA", { maximumFractionDigits: 1 }) + " м/год";
+function fmtLife(hours) {
+  if (hours === null || hours === undefined) return "—";
+  const total = Math.round(Number(hours) * 60);
+  const d = Math.floor(total / 1440), hh = Math.floor((total % 1440) / 60), mm = total % 60;
+  return d ? `${d} д ${hh} год` : hh ? `${hh} год ${mm} хв` : `${mm} хв`;
 }
 
 function fmtMin(m) {
@@ -1626,43 +1628,63 @@ function fmtMin(m) {
   return h && r ? `${h} год ${r} хв` : h ? `${h} год` : `${r} хв`;
 }
 
-function changesBlockHtml(eqId, chg) {
-  const manage = canEquip();
-  if (!chg) return `<h2>⏱ Мотогодини та заміни</h2><div class="empty">Не вдалося завантажити історію замін</div>`;
-  const rows = chg.changes.slice(0, 10).map(c => `<div class="history"><b>${esc(c.part_name)}</b>${c.part_code ? " · " + esc(c.part_code) : ""}<br>🕒 ${fmtDate(c.installed_at)} · ${fmtMh(c.motohours)}${c.interval_hours ? `<br>🔁 інтервал ${fmtMh(c.interval_hours)}, наступна заміна на ${fmtMh(c.next_at)}` : ""}${c.event_id ? "<br>⚠️ після аварійного простою" : ""}${c.note ? "<br>📝 " + esc(c.note) : ""}<br>👤 ${esc(c.username)}${manage ? ` <button class="btn danger" style="padding:2px 10px;margin-left:8px" onclick="chgDelete(${Number(c.id)})">✕</button>` : ""}</div>`).join("");
-  return `<h2>⏱ Мотогодини та заміни</h2>
-    <p class="hint">Останній показник: <b>${fmtMh(chg.last_motohours)}</b></p>` +
-    (rows || `<div class="empty">Замін поки не зафіксовано</div>`) +
-    (manage ? `<button class="btn" style="width:100%;margin:8px 0" onclick="chgAdd(${Number(eqId)})">＋ Зафіксувати заміну</button>` : "");
+function partCardHtml(p, eqId, manage) {
+  const run = p.running;
+  const plan = run.interval_hours
+    ? `<br>🎯 Плановий ресурс ${fmtLife(run.interval_hours)}: ${run.left >= 0 ? "залишилось " + fmtLife(run.left) : "перевищено на " + fmtLife(-run.left)}`
+    : "";
+  const stats = p.avg !== null
+    ? `<br>⌀ Середнє: <b>${fmtLife(p.avg)}</b> · мін ${fmtLife(p.min)} · макс ${fmtLife(p.max)}`
+    : `<br><span class="hint">Попередніх замін ще немає, середнє з’явиться після першої заміни</span>`;
+  const rows = p.history.map(x => `<div style="margin:6px 0">${fmtLife(x.hours)}${x.failed ? " ⚠️" : ""} <span class="hint">· ${fmtDate(x.installed_at)} → ${fmtDate(x.removed_at)}</span>${manage ? ` <button class="btn danger" style="padding:0 8px;margin-left:6px" onclick="chgDelete(${Number(x.id)})">✕</button>` : ""}</div>`).join("");
+  const hist = p.history.length
+    ? `<details style="margin-top:6px"><summary>📊 Останні заміни (${p.history.length})</summary>${rows}<div class="hint">⚠️ деталь вийшла з ладу (заміна після простою)</div></details>`
+    : "";
+  return `<div class="history"><b>${esc(p.name)}</b>${p.code ? " · " + esc(p.code) : ""}
+    <br>🟢 Працює вже: <b>${fmtLife(run.hours)}</b> <span class="hint">(з ${fmtDate(run.installed_at)})</span>${plan}${stats}${hist}
+    ${manage ? `<div style="margin-top:8px"><button class="btn" onclick="chgAdd(${Number(eqId)}, ${esc(JSON.stringify(p.name))})">🔄 Замінити</button> <button class="btn danger" style="margin-left:6px" onclick="chgDelete(${Number(run.id)})">✕</button></div>` : ""}</div>`;
 }
 
-async function chgAdd(eqId) {
+function changesBlockHtml(eqId, chg) {
+  const manage = canEquip();
+  if (!chg) return `<h2>⏱ Відпрацьовані години деталей</h2><div class="empty">Не вдалося завантажити історію замін</div>`;
+  return `<h2>⏱ Відпрацьовані години деталей</h2>
+    <p class="hint">Відлік іде від моменту встановлення (0) до наступної заміни. Час ремонту, простою лінії та планового ТО не рахується.</p>` +
+    (chg.parts.map(p => partCardHtml(p, eqId, manage)).join("") || `<div class="empty">Деталей ще не додано</div>`) +
+    (manage ? `<button class="btn" style="width:100%;margin:8px 0" onclick="chgAdd(${Number(eqId)})">＋ Нова деталь / заміна</button>` : "");
+}
+
+async function chgAdd(eqId, preset) {
   let chg;
   try { chg = await api(`/api/equipment/${eqId}/changes`); } catch (e) { return toast(e.message); }
   const evOptions = [{ value: "", label: "— не пов’язувати —" }].concat(chg.events.map(e => ({
     value: String(e.id),
     label: `${e.status === "line_down" ? "Лінія не працює" : "Ремонт"} · ${fmtDate(e.from)}${e.note ? " · " + e.note : ""}`,
   })));
-  const res = await askForm("Заміна деталі", [
-    { id: "part_name", label: "Деталь (назва / модель)", value: "", placeholder: "напр. Підшипник 6204 2RS" },
+  const fields = [];
+  if (chg.names.length) {
+    fields.push({ id: "pick", label: "Яку деталь міняємо", type: "select", value: preset || "",
+      options: [{ value: "", label: "— нова деталь —" }].concat(chg.names.map(n => ({ value: n, label: n }))) });
+  }
+  fields.push(
+    { id: "part_name", label: chg.names.length ? "Нова деталь (якщо немає у списку)" : "Деталь (назва / модель)", value: "", placeholder: "напр. Підшипник 6203" },
     { id: "part_code", label: "Артикул (необов’язково)", value: "" },
-    { id: "installed_at", label: "Дата й час встановлення", type: "datetime-local", value: nowLocalInput() },
-    { id: "motohours", label: "Мотогодини на момент встановлення, м/год", value: chg.last_motohours != null ? String(chg.last_motohours) : "", placeholder: "напр. 1250" },
-    { id: "interval_hours", label: "Плановий інтервал заміни, м/год (необов’язково)", value: "", placeholder: "напр. 500" },
+    { id: "installed_at", label: "Коли встановили (звідси піде відлік)", type: "datetime-local", value: nowLocalInput() },
+    { id: "interval_hours", label: "Плановий ресурс, год (необов’язково)", value: "", placeholder: "напр. 500" },
     { id: "event_id", label: "Простій, що завершився заміною", type: "select", value: "", options: evOptions },
     { id: "note", label: "Примітка (необов’язково)", value: "" },
-  ]);
+  );
+  const res = await askForm("Встановлення / заміна деталі", fields);
   if (!res) return;
+  const name = ((res.pick || "") || res.part_name).trim();
+  if (!name) return toast("Вкажи деталь");
   const body = {
-    part_name: res.part_name.trim(), part_code: res.part_code.trim(), installed_at: res.installed_at,
-    motohours: res.motohours.trim(), interval_hours: res.interval_hours.trim(),
-    event_id: res.event_id || null, note: res.note.trim(),
+    part_name: name, part_code: res.part_code.trim(), installed_at: res.installed_at,
+    interval_hours: res.interval_hours.trim(), event_id: res.event_id || null, note: res.note.trim(),
   };
-  if (!body.part_name) return toast("Вкажи назву деталі");
-  if (!body.motohours) return toast("Вкажи мотогодини");
   try {
     await api(`/api/equipment/${eqId}/changes`, { method: "POST", body });
-    toast("Заміну збережено");
+    toast("Збережено, відлік пішов");
     go(lastRouteName === "mh" ? "mh" : "parts", lastRouteName === "mh" ? undefined : eqId);
   } catch (e) {
     toast(e.message);
@@ -1670,7 +1692,7 @@ async function chgAdd(eqId) {
 }
 
 async function chgDelete(id) {
-  if (!(await confirmDlg("Видалити цей запис про заміну?"))) return;
+  if (!(await confirmDlg("Видалити цей запис? Відлік по цій деталі перерахується."))) return;
   try {
     await api(`/api/equipment/changes/${id}`, { method: "DELETE" });
     toast("Видалено");
@@ -1695,14 +1717,14 @@ function renderMh() {
   EQLIST.forEach(e => { const k = `${e.workshop} · ${e.line}`; (groups[k] = groups[k] || []).push(e); });
   const eqHtml = Object.entries(groups).map(([k, arr]) => `<h2>${esc(k)}</h2>` + arr.map(e => {
     const st = MH.stats[String(e.id)];
-    const sub = st ? `Остання заміна ${fmtDate(st.last_at)} · замін: ${Number(st.count)}` : "Замін ще не було";
-    return `<div class="card click" onclick="go('parts', ${Number(e.id)})"><div class="card-main"><div class="title">${esc(e.name)}</div><div class="sub">${sub}</div></div>${st ? `<span class="qty">${fmtMh(st.motohours)}</span>` : ""}</div>`;
+    const sub = st ? `Замін: ${Number(st.count)} · остання ${fmtDate(st.last_at)}` : "Деталі ще не відстежуються";
+    return `<div class="card click" onclick="go('parts', ${Number(e.id)})"><div class="card-main"><div class="title">${esc(e.name)}</div><div class="sub">${sub}</div></div></div>`;
   }).join("")).join("");
-  const recent = MH.recent.slice(0, 10).map(r => `<div class="history" onclick="go('parts', ${Number(r.equipment_id)})" style="cursor:pointer"><b>${esc(r.part_name)}</b>${r.part_code ? " · " + esc(r.part_code) : ""}<br>🏭 ${esc(r.equipment)} (${esc(r.workshop)} · ${esc(r.line)})<br>🕒 ${fmtDate(r.installed_at)} · ${fmtMh(r.motohours)}</div>`).join("");
+  const recent = MH.recent.slice(0, 10).map(r => `<div class="history" onclick="go('parts', ${Number(r.equipment_id)})" style="cursor:pointer"><b>${esc(r.part_name)}</b>${r.part_code ? " · " + esc(r.part_code) : ""}<br>🏭 ${esc(r.equipment)} (${esc(r.workshop)} · ${esc(r.line)})<br>🕒 ${fmtDate(r.installed_at)}${r.prev_hours !== null && r.prev_hours !== undefined ? ` · попередня пропрацювала ${fmtLife(r.prev_hours)}` : ""}</div>`).join("");
   render(
     topbar("⏱ Мотогодини та заміна деталей", "menu") +
-    `<div class="row" style="margin-bottom:10px">${canEquip() ? `<button class="btn" style="flex:1" onclick="mhAdd()">＋ Зафіксувати заміну</button>` : ""}<button class="btn secondary" style="flex:1" onclick="go('downtime')">📉 Аварійні простої</button></div>
-     <p class="hint">Обери обладнання, щоб побачити історію замін і мотогодини. Той самий запис відкривається і з картки обладнання.</p>` +
+    `<div class="row" style="margin-bottom:10px">${canEquip() ? `<button class="btn" style="flex:1" onclick="mhAdd()">＋ Деталь / заміна</button>` : ""}<button class="btn secondary" style="flex:1" onclick="go('downtime')">📉 Аварійні простої</button></div>
+     <p class="hint">Обери обладнання, щоб побачити, скільки годин пропрацювала кожна деталь. Той самий запис відкривається і з картки обладнання.</p>` +
     (recent ? `<h2>Останні заміни</h2>` + recent : "") +
     `<h2>Обладнання</h2>` + (eqHtml || `<div class="empty">Обладнання ще не додано</div>`)
   );
@@ -1753,7 +1775,7 @@ function renderDowntime() {
      <div class="card"><div class="card-main"><div class="title">${fmtMin(d.total_minutes)}</div><div class="sub">Загальний простій · випадків: ${Number(d.count)}</div></div></div>` +
     (d.count ? `<h2>По лініях</h2>${byLine}<h2>По обладнанню</h2>${byEq}<h2>Останні простої</h2>${recent}` : `<div class="empty">Аварійних простоїв за цей період немає</div>`) +
     (canReports() ? `<h2>📤 Звіт у Google Таблицю</h2>
-     <p class="hint">Простої за обраний період і всі заміни деталей з мотогодинами одним аркушем.</p>
+     <p class="hint">Простої за обраний період і всі заміни деталей з відпрацьованими годинами одним аркушем.</p>
      <button class="btn" style="width:100%" onclick="dtExport()">Вивантажити в таблицю</button>
      <div id="dtstatus" class="hint"></div>` : "")
   );
