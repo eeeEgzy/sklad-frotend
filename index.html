@@ -183,6 +183,52 @@
   .avatar { position: relative; flex: none; border-radius: 50%; overflow: hidden; background: var(--button); color: var(--button-text); display: flex; align-items: center; justify-content: center; font-weight: 600; }
   .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
   .avatar img.on { display: block; }
+
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.4px; margin: 8px 0 16px; }
+  h2 { font-size: 18px; font-weight: 700; margin: 22px 0 10px; display: flex; align-items: center; gap: 8px; }
+  .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -4px; margin-right: 6px; }
+  h2 .ico, .btn .ico, .menu-btn .ico, .link-danger .ico, .stepper .ico { margin: 0; }
+  h1 .ico { width: 26px; height: 26px; margin-right: 10px; vertical-align: -3px; }
+  .chips .btn { padding: 12px 12px; font-size: 15px; }
+  button, input, select, textarea { font-family: inherit; }
+  .card, .form, .history, .menu-btn { border: 1px solid #d6d6dc; border-radius: 18px; }
+  .card { padding: 14px 16px; }
+  .form, .history { padding: 14px 16px; }
+  .history { font-size: 14px; }
+  .menu-btn { padding: 14px 16px; gap: 14px; font-size: 17px; }
+  .menu-btn .ico { width: 24px; height: 24px; padding: 9px; box-sizing: content-box; background: #ffffff; border-radius: 14px; color: #111111; }
+  .menu-btn.admin-btn .ico { color: #d64a3f; }
+  .card .sub .ico { width: 16px; height: 16px; vertical-align: -3px; }
+  input, select { padding: 15px 16px; border: 1.5px solid #c8c8d0; border-radius: 16px; font-size: 17px; margin-bottom: 12px; }
+  textarea { padding: 14px 16px; border: 1.5px solid #c8c8d0; border-radius: 16px; font-size: 17px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; padding: 14px 18px; font-size: 16px; font-weight: 600; }
+  .btn.danger { border: 2px solid #111111; }
+  .btn.soft { background: #e6e6ea; color: #111111; border: none; }
+  .btn.secondary { border-radius: 16px; }
+  .modal { border-radius: 24px; padding: 20px; }
+  .qty, .qty-badge { border-radius: 12px; font-size: 15px; padding: 6px 12px; }
+  .field { position: relative; margin-bottom: 12px; }
+  .field > .ico { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; margin: 0; color: #55555d; pointer-events: none; }
+  .field > .chev { left: auto; right: 16px; width: 18px; height: 18px; color: #111111; }
+  .field input, .field select { margin: 0; padding-left: 52px; }
+  .field select { -webkit-appearance: none; appearance: none; padding-right: 44px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .stepper { display: flex; align-items: stretch; background: #ffffff; border: 1.5px solid #c8c8d0; border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
+  .stepper button { flex: 0 0 64px; display: flex; align-items: center; justify-content: center; border: none; background: #e9e9ee; color: #333333; cursor: pointer; padding: 0; }
+  .stepper button:active { background: #d8d8de; }
+  .stepper input { flex: 1; min-width: 0; margin: 0; padding: 15px 8px; border: none; border-radius: 0; text-align: center; font-size: 19px; font-weight: 600; -moz-appearance: textfield; }
+  .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .pill { display: inline-block; padding: 8px 14px; border-radius: 14px; font-size: 15px; font-weight: 700; color: #ffffff; white-space: nowrap; }
+  .pill.ok { background: #1f9d55; }
+  .pill.low { background: #e0433a; }
+  .link-danger { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; padding: 10px; background: none; border: none; color: #d64a3f; font-size: 17px; font-weight: 500; cursor: pointer; }
+  .label-row { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; font-weight: 600; margin-bottom: 12px; line-height: 1.35; }
+  .label-row .ico { color: #2a9fdc; margin: 1px 0 0; }
+  .history.hist-inc { border-left: 5px solid #1f9d55; }
+  .history.hist-dec { border-left: 5px solid #e0433a; }
+  .hist-qty { font-size: 16px; font-weight: 800; }
+  .hist-inc .hist-qty { color: #1f8a4c; }
+  .hist-dec .hist-qty { color: #d64a3f; }
+  .tag { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 8px; background: #e4e4e8; color: #55555d; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -233,6 +279,79 @@ function render(html) {
   syncBackButton();
   hydratePhotos();
 }
+
+const ICONS = {
+  box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 22V12.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  alert: '<path d="M12 3L2 20h20L12 3z"/><path d="M12 10v5M12 18h.01"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><path d="M8 17v-5M12 17V8M16 17v-3"/>',
+  factory: '<path d="M3 21V10l6 4v-4l6 4V6h3v15H3z"/><path d="M7 18h2M12 18h2"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  edit: '<path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+  check: '<path d="M5 12l5 5L20 7"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  trend: '<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>',
+};
+
+function ico(name, extraClass = "") {
+  return `<svg class="ico ${extraClass}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+}
+
+const EMOJI_ICON = {
+  "📦": "box", "🔍": "search", "⚠": "alert", "📷": "camera", "📊": "chart", "🏭": "factory", "⏱": "timer",
+  "📋": "clipboard", "📜": "list", "👤": "user", "⚙": "gear", "🛠": "wrench", "🔧": "wrench", "📝": "edit",
+  "🗑": "trash", "🕒": "clock", "📉": "trend", "📤": "upload", "📒": "book", "🔄": "refresh", "📍": "pin",
+};
+const EMOJI_RE = new RegExp("(" + Object.keys(EMOJI_ICON).map(k => k + "\uFE0F?").join("|") + ")", "g");
+const ICON_SCOPE = "h1,h2,label,summary,.menu-btn,.btn,.history,.hint,.sub,.warn-legend,.label-row";
+let iconifyQueued = false;
+
+function iconify(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll(ICON_SCOPE).forEach(el => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      const text = node.nodeValue;
+      EMOJI_RE.lastIndex = 0;
+      if (!node.parentNode || !EMOJI_RE.test(text)) return;
+      const frag = document.createDocumentFragment();
+      text.split(EMOJI_RE).forEach(part => {
+        const name = EMOJI_ICON[part.replace("\uFE0F", "")];
+        if (name) {
+          const holder = document.createElement("span");
+          holder.innerHTML = ico(name);
+          frag.appendChild(holder.firstChild);
+        } else if (part) {
+          frag.appendChild(document.createTextNode(part));
+        }
+      });
+      node.parentNode.replaceChild(frag, node);
+    });
+  });
+}
+
+new MutationObserver(() => {
+  if (iconifyQueued) return;
+  iconifyQueued = true;
+  requestAnimationFrame(() => { iconifyQueued = false; iconify(document.body); });
+}).observe(document.body, { childList: true, subtree: true });
 
 function esc(str) {
   return String(str ?? "")
@@ -416,7 +535,7 @@ function eqSelectHtml() {
   if (!EQLIST.length) return "";
   const groups = {};
   EQLIST.forEach(e => { const k = `${e.workshop} · ${e.line}`; (groups[k] = groups[k] || []).push(e); });
-  return `<select id="eqsel" onchange="eqChanged()"><option value="">На яке обладнання списали (необов’язково)</option>${Object.entries(groups).map(([k, arr]) => `<optgroup label="${esc(k)}">${arr.map(e => `<option value="${Number(e.id)}">${esc(e.name)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+  return `<div class="field">${ico("wrench")}<select id="eqsel" onchange="eqChanged()"><option value="">На яке обладнання списали (необов’язково)</option>${Object.entries(groups).map(([k, arr]) => `<optgroup label="${esc(k)}">${arr.map(e => `<option value="${Number(e.id)}">${esc(e.name)}</option>`).join("")}</optgroup>`).join("")}</select>${ico("chev", "chev")}</div>`;
 }
 
 function eqChanged() {
@@ -426,17 +545,35 @@ function eqChanged() {
   reason.placeholder = chosen ? "Примітка: куди саме списали (обов’язково)" : "Примітка до списання (необов’язково)";
 }
 
+function stepQty(delta) {
+  const input = document.getElementById("qty");
+  if (!input) return;
+  const cur = parseInt(input.value, 10);
+  input.value = Math.max(1, (Number.isInteger(cur) ? cur : 1) + delta);
+}
+
+function stockPill(item) {
+  const q = Number(item.quantity);
+  const low = q <= (item.min ?? 3);
+  const text = q <= 0 ? "Закінчився" : `${low ? "Мало" : "В наявності"}: ${q} ${uLabel(item.unit)}`;
+  return `<span class="pill ${low ? "low" : "ok"}">${esc(text)}</span>`;
+}
+
 function itemControls(item, reasons) {
   return `<div class="form" style="margin-top:0">
-    <input type="number" id="qty" value="1" min="1" inputmode="numeric" placeholder="Кількість">
+    <div class="stepper">
+      <button type="button" onclick="stepQty(-1)" aria-label="Менше">${ico("minus")}</button>
+      <input type="number" id="qty" value="1" min="1" inputmode="numeric" placeholder="Кількість">
+      <button type="button" onclick="stepQty(1)" aria-label="Більше">${ico("plus")}</button>
+    </div>
     ${eqSelectHtml()}
-    <input type="text" id="reason" list="reasons-list" placeholder="Примітка до списання (необов’язково)">
+    <div class="field">${ico("edit")}<input type="text" id="reason" list="reasons-list" placeholder="Примітка до списання (необов’язково)"></div>
     <datalist id="reasons-list">${reasons.map(r => `<option value="${esc(r)}">`).join("")}</datalist>
     <div class="row" style="flex-wrap:nowrap">
-      <button class="btn danger" style="flex:1" onclick="changeItemQty(${item.id}, -1)">− Списати</button>
-      ${canAdd() ? `<button class="btn" style="flex:1" onclick="changeItemQty(${item.id}, 1)">＋ Поповнити</button>` : ""}
+      <button class="btn danger" style="flex:1" onclick="changeItemQty(${item.id}, -1)">${ico("minus")} Списати</button>
+      ${canAdd() ? `<button class="btn" style="flex:1" onclick="changeItemQty(${item.id}, 1)">${ico("plus")} Поповнити</button>` : ""}
     </div>
-    ${canEdit() ? `<button class="btn secondary" style="color:#e0433a;margin-top:10px" onclick="deleteItem(${item.id}, decodeURIComponent('${enc(item.category)}'))">🗑 Видалити товар</button>` : ""}
+    ${canEdit() ? `<button class="link-danger" onclick="deleteItem(${item.id}, decodeURIComponent('${enc(item.category)}'))">${ico("trash")} Видалити товар</button>` : ""}
   </div>`;
 }
 
@@ -712,15 +849,15 @@ route("item", async (id) => {
     `<div class="card">
       <div class="card-main">
         <div class="title">${esc(item.name)}</div>
-        <div class="sub">${esc(item.category)}</div>
+        <div class="sub">${ico("gear")}${esc(item.category)}</div>
       </div>
-      <span class="qty ${item.quantity <= (item.min ?? 3) ? "low" : ""}">${item.quantity} ${uLabel(item.unit)}</span>
+      ${stockPill(item)}
     </div>
     ${canWriteOff() ? itemControls(item, reasons) : ""}
-    ${canUsers() ? `<div class="form"><label for="minqty">Мінімальний залишок (при ньому приходить сповіщення в Telegram)</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="minqty" value="${item.min_qty ?? ""}" placeholder="за замовч. ${Number(item.min)}" min="0" inputmode="numeric" style="flex:1"><button class="btn" onclick="saveMinQty(${item.id})">Зберегти</button></div></div>` : ""}
-    <h2>Історія операцій</h2>` +
+    ${canUsers() ? `<div class="form"><div class="label-row">${ico("send")}<span>Мінімальний залишок (при ньому приходить сповіщення в Telegram)</span></div><div class="row" style="flex-wrap:nowrap;align-items:stretch"><input type="number" id="minqty" value="${item.min_qty ?? ""}" placeholder="за замовч. ${Number(item.min)}" min="0" inputmode="numeric" style="flex:1;margin:0"><button class="btn soft" onclick="saveMinQty(${item.id})">${ico("check")} Зберегти</button></div></div>` : ""}
+    <h2>${ico("clock")} Історія операцій</h2>` +
     (history.length
-      ? history.map(h => `<div class="history ${h.reverted ? "reverted" : ""}"><b>${h.action === "inc" ? "+" : "−"}${h.qty} ${uLabel(item.unit)}</b> · ${esc(h.username || "")} · ${fmtDate(h.date)}${h.reverted ? " · ↩️ скасовано" : ""}${h.equipment ? "<br>🏭 " + esc(h.equipment) + (h.equipment_place ? " (" + esc(h.equipment_place) + ")" : "") : ""}${h.reason ? "<br>" + esc(h.reason) : ""}</div>`).join("")
+      ? history.map(h => `<div class="history ${h.action === "inc" ? "hist-inc" : "hist-dec"} ${h.reverted ? "reverted" : ""}"><b class="hist-qty">${h.action === "inc" ? "+" : "−"}${h.qty} ${uLabel(item.unit)}</b> · ${esc(h.username || "")} · ${fmtDate(h.date)}${h.reverted ? " · ↩️ скасовано" : ""}${h.equipment ? "<br>🏭 " + esc(h.equipment) + (h.equipment_place ? " (" + esc(h.equipment_place) + ")" : "") : ""}${h.reason ? `<br><span class="tag">${esc(h.reason)}</span>` : ""}</div>`).join("")
       : `<div class="empty">Історії поки немає</div>`)
   );
 });
@@ -1074,7 +1211,7 @@ function logRowHtml(r) {
   const note = r.reverted ? " · ↩️ скасовано" : (r.undo_of ? " · ↩️ скасування" : (r.audit_id ? " · 📋 ревізія" : ""));
   const undoBtn = canUndo() && !r.reverted && !r.undo_of
     ? `<br><button class="btn secondary" style="margin-top:6px" onclick="undoLog(${Number(r.id)})">↩️ Скасувати операцію</button>` : "";
-  return `<div class="history ${r.reverted ? "reverted" : ""}"><b>${sign}${Number(r.qty)} ${uLabel(r.unit)} · ${esc(r.item_name || "видалений товар")}</b>${note}<br>👤 ${esc(r.username || r.user_id || "—")} · ${fmtDate(r.date)}${r.equipment ? "<br>🏭 " + esc(r.equipment) + (r.equipment_place ? " (" + esc(r.equipment_place) + ")" : "") : ""}${r.reason ? "<br>📝 " + esc(r.reason) : ""}${undoBtn}</div>`;
+  return `<div class="history ${r.action === "inc" ? "hist-inc" : "hist-dec"} ${r.reverted ? "reverted" : ""}"><b class="hist-qty">${sign}${Number(r.qty)} ${uLabel(r.unit)}</b> · <b>${esc(r.item_name || "видалений товар")}</b>${note}<br>👤 ${esc(r.username || r.user_id || "—")} · ${fmtDate(r.date)}${r.equipment ? "<br>🏭 " + esc(r.equipment) + (r.equipment_place ? " (" + esc(r.equipment_place) + ")" : "") : ""}${r.reason ? `<br><span class="tag">${esc(r.reason)}</span>` : ""}${undoBtn}</div>`;
 }
 
 function logFiltersHtml() {
