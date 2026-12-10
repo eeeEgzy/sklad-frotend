@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#ffffff" />
+<title>Склад</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #f5f6f8;
+    --surface2: #eceef2;
+    --text: #14171c;
+    --hint: #6b7280;
+    --border: #e6e8ee;
+    --accent: #111111;
+    --accent-soft: #eceef2;
+    --accent-text: #ffffff;
+    --tab-glow: #8fb0ff;
+    --ok: #1f9d55;
+    --ok-soft: #e3f5ea;
+    --warn: #c98200;
+    --warn-soft: #fdf3dc;
+    --bad: #dc3f36;
+    --bad-soft: #fdeceb;
+    --link: var(--accent);
+    --button: #111111;
+    --button-text: #ffffff;
+    --secondary-bg: var(--surface);
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 2px 8px rgba(16, 24, 40, 0.04);
+    --nav-h: 62px;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f1115;
+    --surface: #181b21;
+    --surface2: #242832;
+    --text: #eef0f4;
+    --hint: #98a1b2;
+    --border: #2a2f3a;
+    --accent: #f2f3f5;
+    --accent-soft: #262a33;
+    --accent-text: #111111;
+    --tab-glow: #8fb0ff;
+    --button: #f2f3f5;
+    --button-text: #111111;
+    --ok: #35c071;
+    --ok-soft: #14301f;
+    --warn: #f0b429;
+    --warn-soft: #352a0e;
+    --bad: #ff6b61;
+    --bad-soft: #3a1916;
+    --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #app { padding: 12px 14px calc(var(--nav-h) + 30px); max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 8px 0 14px; }
+  h2 { font-size: 16px; margin: 16px 0 8px; }
+  .card {
+    background: var(--secondary-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+  }
+  .card.click {
+    cursor: pointer;
+}
+.card.click:active {
+    transform: scale(0.97);
+    opacity: 0.9;
+}
+.card-main {
+    flex: 1;
+}
+.card .title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+}
+.card .sub {
+    font-size: 13px;
+    color: var(--hint);
+    margin-top: 3px;
+}
+  .menu-btn {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    text-align: left;
+    background: var(--secondary-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 20px;
+    margin-bottom: 12px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .menu-btn:active {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+  .menu-btn.admin-btn {
+    background: var(--bad-soft);
+    border: 1px solid var(--bad);
+  }
+  .st { display:inline-block; padding:3px 9px; border-radius:10px; font-size:13px; font-weight:600; white-space:nowrap; }
+  .st-work { background:#1f7a3d; color:#fff; }
+  .st-maintenance { background:#2f6fed; color:#fff; }
+  .st-repair { background:#c0392b; color:#fff; }
+  .st-line_down { background:#e8710a; color:#fff; }
+  .st-planned { background:#f5c518; color:#111; }
+  .st-cancel { background:#8b8f98; color:#fff; }
+  .warn-legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--hint); margin:0 0 12px; }
+  .warn-legend span { display:inline-flex; align-items:center; gap:4px; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:10px; }
+  .chips .btn { white-space:nowrap; flex:0 0 auto; }
+  .history.reverted { opacity: .55; }
+  .history.reverted b { text-decoration: line-through; }
+  .filters { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px; }
+  .filters .full { grid-column: 1 / -1; }
+  .qrgrid { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:14px; }
+  .qrcard { background:#fff; border:1px solid var(--border); border-radius:12px; padding:8px; text-align:center; font-size:13px; font-weight:600; }
+  .qrcard img { width:100%; max-width:150px; display:block; margin:0 auto 4px; }
+
+  .loading { display:flex; flex-direction:column; align-items:center; gap:14px; padding:48px 0; color:var(--hint); }
+  .spinner { width:38px; height:38px; border:4px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation: spin .8s linear infinite; }
+  .loading-text { font-size:16px; animation: blink 1.2s ease-in-out infinite; }
+  .loading-text .dot { animation: blink 1.2s ease-in-out infinite; }
+  .loading-text .dot:nth-child(2) { animation-delay: .2s; }
+  .loading-text .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes blink { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+  .chk { display:flex; gap:14px; align-items:flex-start; margin:16px 0; cursor:pointer; }
+  .chk.off { opacity:.5; cursor:default; }
+  .chk input[type="checkbox"] { width:26px; height:26px; min-height:0; padding:0; margin:2px 0 0; flex:none; accent-color:#1f7a3d; }
+  .chk b { font-size:15px; }
+  .chk small { color:var(--hint); font-size:13px; line-height:1.35; }
+  .card.unitmode { outline: 2px solid var(--accent); }
+  .card.deleting { outline: 2px solid var(--bad); color: var(--bad); }
+  .btn:active { opacity: .85; }
+  input::placeholder, textarea::placeholder { color: var(--hint); -webkit-text-fill-color: var(--hint); opacity: .8; }
+  select option { background: var(--bg); color: var(--text); }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal { background: var(--bg); color: var(--text); border-radius: 14px; padding: 16px; width: 100%; max-width: 420px; }
+  .modal h2 { margin-top: 0; }
+  .modal { box-sizing: border-box; max-height: 90vh; overflow-y: auto; overflow-x: hidden; }
+  .modal input, .modal select, .modal textarea { max-width: 100%; min-width: 0; box-sizing: border-box; }
+
+  input[type="datetime-local"], input[type="date"], input[type="time"] {
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+    min-height: 46px; line-height: 1.2; text-align: left;
+  }
+  input[type="datetime-local"]::-webkit-date-and-time-value,
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; margin: 0; }
+  input[type="datetime-local"]::-webkit-datetime-edit,
+  input[type="date"]::-webkit-datetime-edit { padding: 0; }
+  .qty, .qty-badge {
+    font-weight: 600; font-size: 14px;
+    padding: 4px 10px; border-radius: 10px;
+    background: var(--bg); white-space: nowrap;
+  }
+  .qty.low, .qty-low { color: var(--bad); }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: var(--button); color: var(--button-text);
+    border: none; border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; cursor: pointer;
+  }
+  .btn.secondary { background: var(--secondary-bg); color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: var(--bg); color: var(--text); border: 1px solid var(--text); }
+  .btn:disabled { opacity: .5; }
+  .form {
+    background: var(--secondary-bg);
+    border: 1px solid var(--border);
+    padding: 12px 14px; border-radius: 12px; margin-top: 14px;
+  }
+  .form h2 { margin-top: 0; }
+  label { display: block; font-size: 13px; color: var(--hint); margin-bottom: 4px; }
+  textarea { width:100%; box-sizing:border-box; min-height:90px; font:inherit; border-radius:10px; padding:10px 12px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:15px; margin-bottom:10px; }
+  input, select {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    -webkit-text-fill-color: var(--text); opacity: 1;
+    font-size: 15px; margin-bottom: 10px;
+  }
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .topbar .back { cursor: pointer; font-size: 22px; color: var(--link); padding: 2px 6px; }
+  .hint { color: var(--hint); font-size: 13px; margin: 6px 0 12px; }
+  .history, .history-item {
+    font-size: 13px; color: var(--text);
+    background: var(--secondary-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; line-height: 1.4;
+  }
+  .center { text-align: center; padding: 40px 0; color: var(--hint); }
+  .empty { text-align: center; padding: 24px 0; color: var(--hint); font-size: 14px; }
+  .video { width: 100%; max-height: 260px; background: #000; border-radius: 12px; margin-bottom: 10px; object-fit: cover; }
+  .qr { display: block; max-width: 220px; margin: 12px auto 4px; border-radius: 10px; }
+  .avatar { position: relative; flex: none; border-radius: 50%; overflow: hidden; background: var(--button); color: var(--button-text); display: flex; align-items: center; justify-content: center; font-weight: 600; }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+  .avatar img.on { display: block; }
+
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-size: 15px; line-height: 1.4; -webkit-font-smoothing: antialiased; transition: background .2s ease, color .2s ease; }
+  button, input, select, textarea { font-family: inherit; }
+  h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; margin: 8px 0 14px; }
+  h2 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -4px; margin-right: 6px; }
+  .ico.fill { fill: currentColor; }
+  h2 .ico, .btn .ico, .menu-btn .ico, .link-danger .ico, .stepper .ico, .tab .ico, .tile .ico, .searchbar .ico, .hint-line .ico, .icon-btn .ico { margin: 0; }
+  h1 .ico { width: 22px; height: 22px; margin-right: 8px; vertical-align: -3px; }
+  .card, .form, .history, .menu-btn, .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+  .card, .form, .history { transition: transform .12s ease, opacity .12s ease; }
+  .card.click:active, .menu-btn:active, .tile:active, .searchbar:active, .btn:active { transform: scale(.98); }
+  .menu-btn { padding: 11px 14px; gap: 12px; font-size: 16px; margin-bottom: 10px; }
+  .menu-btn .ico { width: 20px; height: 20px; padding: 7px; box-sizing: content-box; background: var(--bg); border-radius: 11px; color: var(--text); }
+  .card .sub .ico { width: 16px; height: 16px; vertical-align: -3px; }
+  .card.click::after, .menu-btn::after { content: ""; flex: none; width: 14px; height: 14px; background: var(--text); opacity: 0.35; -webkit-mask: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .menu-btn::after { margin-left: auto; }
+  .card.click.deleting::after, .card.click.unitmode::after, .card.click.mini::after { display: none; }
+  .emo { filter: grayscale(1) contrast(1.15); }
+  :root[data-theme="dark"] .emo { filter: grayscale(1) brightness(1.5); }
+  .btn, input, select, textarea { border-radius: 12px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; transition: transform .12s ease, opacity .12s ease; }
+  .btn.danger { border: 1.5px solid var(--text); }
+  .btn.bad { background: var(--bad); color: #ffffff; }
+  .btn.soft { background: var(--surface2); color: var(--text); border: none; }
+  .field { position: relative; margin-bottom: 10px; }
+  .field > .ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; margin: 0; color: var(--hint); pointer-events: none; }
+  .field > .chev { left: auto; right: 12px; width: 16px; height: 16px; color: var(--text); stroke-width: 2; }
+  .field input, .field select { margin: 0; padding-left: 40px; }
+  .field select { -webkit-appearance: none; appearance: none; padding-right: 36px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .stepper { display: flex; align-items: stretch; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+  .stepper button { flex: 0 0 46px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 0; background: var(--surface2); color: var(--text); cursor: pointer; padding: 0; stroke-width: 2; }
+  .stepper button:active { background: var(--border); }
+  .stepper input { flex: 1; min-width: 0; margin: 0; padding: 10px 8px; border: none; border-radius: 0; text-align: center; font-size: 16px; font-weight: 600; -moz-appearance: textfield; }
+  .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .pill { display: inline-block; padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.low { background: var(--bad); color: #ffffff; }
+  .hint-line { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: -2px 2px 10px; color: var(--hint); }
+  .hint-line.low { color: var(--bad); }
+  .head-right { display: flex; align-items: center; gap: 6px; flex: none; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: none; border-radius: 10px; background: var(--surface2); color: var(--hint); cursor: pointer; padding: 0; }
+  .icon-btn.on { color: var(--warn); background: var(--warn-soft); }
+  .icon-btn .ico { width: 18px; height: 18px; }
+  .link-danger { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 8px; padding: 8px; background: none; border: none; color: var(--bad); font-size: 14px; font-weight: 500; cursor: pointer; }
+  .label-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 8px; line-height: 1.35; }
+  .label-row .ico { color: var(--accent); margin: 1px 0 0; }
+  .history { font-size: 13px; }
+  .history.hist-inc { border-left: 4px solid var(--ok); }
+  .history.hist-dec { border-left: 4px solid var(--bad); }
+  .hist-qty { font-size: 15px; font-weight: 800; }
+  .hist-inc .hist-qty { color: var(--ok); }
+  .hist-dec .hist-qty { color: var(--bad); }
+  .tag { display: inline-block; margin-top: 5px; padding: 2px 9px; border-radius: 8px; background: var(--surface2); color: var(--hint); font-size: 12px; }
+  .day-label { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--hint); margin: 16px 2px 6px; }
+  .thumb { width: 44px; height: 44px; border-radius: 12px; background: var(--surface2); flex: none; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--hint); cursor: pointer; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .thumb img.on { display: block; }
+  .thumb.lg { width: 60px; height: 60px; border-radius: 16px; }
+  .thumb.add { border: 1.5px dashed var(--border); background: transparent; }
+  .thumb .ico { margin: 0; width: 22px; height: 22px; }
+  .photo-big { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 14px; background: var(--surface2); margin-bottom: 12px; }
+  .searchbar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 13px 14px; color: var(--hint); cursor: pointer; margin: 4px 0 12px; box-shadow: var(--shadow); transition: transform .12s ease; }
+  .pulse { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+  .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; text-align: left; cursor: pointer; color: var(--text); font: inherit; transition: transform .12s ease; }
+  .tile .num { font-size: 21px; font-weight: 800; line-height: 1.1; }
+  .tile .lbl { font-size: 12px; color: var(--hint); line-height: 1.25; }
+  .tile.ok .num { color: var(--ok); }
+  .tile.bad { background: var(--bad-soft); border-color: transparent; }
+  .tile.bad .num { color: var(--bad); }
+  .tile.warn { background: var(--warn-soft); border-color: transparent; }
+  .tile.warn .num { color: var(--warn); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grid2 > *, .pulse > * { min-width: 0; }
+  .nav-tile { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+  .nav-tile .ico { width: 20px; height: 20px; padding: 8px; box-sizing: content-box; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+  .nav-tile.admin .ico { background: var(--bad-soft); color: var(--bad); }
+  .card.mini { padding: 10px; margin-bottom: 0; }
+  .mini .t { font-size: 14px; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.25; }
+  .mini .s { font-size: 12px; color: var(--hint); }
+  .mini .s.low { color: var(--bad); font-weight: 600; }
+  .mini .card-main { min-width: 0; }
+  html, body { overflow-x: clip; }
+  #app { min-width: 0; }
+  .card-main { min-width: 0; flex: 1; }
+  .card .title { overflow-wrap: anywhere; }
+  .card .sub { overflow-wrap: anywhere; }
+  .switch-row { display: flex; align-items: center; gap: 12px; }
+  .switch-row .sw-text { flex: 1; min-width: 0; }
+  .switch-row .sw-text b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .switch-row .sw-text small { display: block; margin-top: 2px; color: var(--hint); font-size: 12px; }
+  .switch { position: relative; flex: none; width: 52px; height: 30px; margin: 0; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; z-index: 1; }
+  .switch .slider { position: absolute; inset: 0; border-radius: 999px; background: var(--border); transition: background 0.2s; }
+  .switch .slider::before { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s; }
+  .switch input:checked + .slider { background: var(--accent); }
+  :root[data-theme="dark"] .switch input:checked + .slider::before { background: #111111; }
+  a { text-decoration: underline; text-underline-offset: 2px; }
+  .switch input:checked + .slider::before { transform: translateX(22px); }
+  .home-head { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 2px 0 8px; margin-bottom: 4px; }
+  .home-head .searchbar { margin: 0; }
+  #cartfab { position: fixed; right: 14px; bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: none; align-items: center; gap: 8px; padding: 11px 16px; border: none; border-radius: 999px; background: var(--button); color: var(--button-text); font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); cursor: pointer; }
+  #cartfab.on { display: inline-flex; }
+  #cartfab .ico { margin: 0; width: 18px; height: 18px; }
+  .cart-row { gap: 10px; align-items: center; }
+  .mini-stepper { display: flex; align-items: center; gap: 2px; flex: none; background: var(--surface2); border-radius: 10px; padding: 2px; }
+  .mini-stepper button { width: 30px; height: 30px; border: none; border-radius: 8px; background: transparent; color: var(--text); font-size: 18px; cursor: pointer; padding: 0; }
+  .mini-stepper span { min-width: 26px; text-align: center; font-weight: 700; font-size: 14px; }
+  .invalid { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(--bad-soft); }
+  .st-soon { display: inline-block; padding: 2px 8px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 12px; font-weight: 700; }
+  .empty { padding: 28px 12px; }
+  .empty .ico { display: block; width: 32px; height: 32px; margin: 0 auto 8px; opacity: .45; }
+  .empty .btn { margin-top: 12px; }
+  .skel { height: 62px; border-radius: 16px; margin-bottom: 8px; background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  #app > * { animation: rise .24s ease both; }
+  #app > *:nth-child(2) { animation-delay: .03s; }
+  #app > *:nth-child(3) { animation-delay: .06s; }
+  #app > *:nth-child(4) { animation-delay: .09s; }
+  @media (prefers-reduced-motion: reduce) { #app > *, .skel, .snack { animation: none; } }
+  #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; background: var(--bg); background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  #tabbar.on { display: block; }
+  #tabbar .tabs { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 640px; margin: 0 auto; }
+  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--nav-h); border: none; background: none; color: var(--hint); font-size: 11px; font-weight: 600; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+  .tab { position: relative; isolation: isolate; }
+  .tico { position: relative; display: block; width: 24px; height: 24px; transition: transform .15s ease; }
+  .tab:active .tico { transform: scale(.9); }
+  .tab .ico { width: 24px; height: 24px; stroke-width: 1.7; }
+  .tico .ico { position: absolute; left: 0; top: 0; }
+  .tico .ico.back { display: none; }
+  .tab.active { color: var(--text); }
+  .tab.active::before { content: ""; position: absolute; inset: 5px 3px; border-radius: 18px; background: var(--surface2); z-index: -1; }
+  .tab.active .tico .ico.back { display: block; transform: translate(4px, 3px); color: var(--tab-glow); fill: currentColor; stroke: currentColor; stroke-width: 2.2; }
+  .tab.active .tico .ico:not(.back) { fill: currentColor; stroke: currentColor; stroke-width: 1.8; }
+  .snack { position: fixed; left: 14px; right: 14px; bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom, 0px)); z-index: 70; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #1f232b; color: #f2f4f8; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); font-size: 14px; animation: rise .22s ease both; }
+  .snack button { background: none; border: none; color: #8fb0ff; font-weight: 700; font-size: 14px; cursor: pointer; padding: 4px 6px; }
+  .dlg-text { margin: 4px 0 16px; font-size: 15px; line-height: 1.45; }
+  .modal { border-radius: 20px; }
+</style>
+</head>
+<body>
+<div id="app"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+
+<script>
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+function themePref() {
+  try { return localStorage.getItem("sklad_theme") === "dark" ? "dark" : "light"; } catch (_e) { return "light"; }
+}
+
+function setTheme(dark) {
+  try { localStorage.setItem("sklad_theme", dark ? "dark" : "light"); } catch (_e) {}
+  applyTheme();
+  try { if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); } catch (_e) {}
+}
+
+function applyTheme() {
+  const dark = themePref() === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const bg = dark ? "#0f1115" : "#ffffff";
+  try {
+    if (tg && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9")) {
+      tg.setHeaderColor(bg);
+      tg.setBackgroundColor(bg);
+      if (tg.setBottomBarColor) tg.setBottomBarColor(bg);
+    }
+  } catch (_e) {}
+}
+applyTheme();
+
+const API_BASE = window.SKLAD_API_BASE || "https://Valetnyn.pythonanywhere.com";
+const initData = (tg && tg.initData) ? tg.initData : "";
+
+let ME = null;
+const app = document.getElementById("app");
+
+const HAS_TG_BACK = Boolean(tg && tg.BackButton && tg.isVersionAtLeast && tg.isVersionAtLeast("6.1"));
+let pendingBack = null;
+let currentBack = null;
+
+function syncBackButton() {
+  currentBack = pendingBack;
+  pendingBack = null;
+  if (!HAS_TG_BACK) return;
+  try {
+    if (currentBack) tg.BackButton.show();
+    else tg.BackButton.hide();
+  } catch (_e) {}
+}
+
+if (HAS_TG_BACK) {
+  tg.BackButton.onClick(() => {
+    if (currentBack) go(currentBack);
+  });
+}
+
+function render(html) {
+  app.innerHTML = html;
+  syncBackButton();
+  hydratePhotos();
+  hydrateItemPhotos();
+  syncTabbar();
+}
+
+const ICONS = {
+  box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 22V12.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  alert: '<path d="M12 3L2 20h20L12 3z"/><path d="M12 10v5M12 18h.01"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><path d="M8 17v-5M12 17V8M16 17v-3"/>',
+  factory: '<path d="M3 21V10l6 4v-4l6 4V6h3v15H3z"/><path d="M7 18h2M12 18h2"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  edit: '<path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+  check: '<path d="M5 12l5 5L20 7"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  trend: '<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>',
+  cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 7H6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>',
+};
+
+function ico(name, extraClass = "") {
+  return `<svg class="ico ${extraClass}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+}
+
+const EMOJI_ICON = {
+  "📦": "box", "🔍": "search", "⚠": "alert", "📷": "camera", "📊": "chart", "🏭": "factory", "⏱": "timer",
+  "📋": "clipboard", "📜": "list", "👤": "user", "⚙": "gear", "🛠": "wrench", "🔧": "wrench", "📝": "edit",
+  "🗑": "trash", "🕒": "clock", "📉": "trend", "📤": "upload", "📒": "book", "🔄": "refresh", "📍": "pin", "↩": "undo",
+};
+const EMOJI_RE = new RegExp("(" + Object.keys(EMOJI_ICON).map(k => k + "\uFE0F?").join("|") + ")", "g");
+const ICON_SCOPE = "h1,h2,label,summary,.menu-btn,.btn,.history,.hint,.warn-legend,.label-row";
+let iconifyQueued = false;
+
+function iconify(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll(ICON_SCOPE).forEach(el => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      const text = node.nodeValue;
+      EMOJI_RE.lastIndex = 0;
+      if (!node.parentNode || !EMOJI_RE.test(text)) return;
+      const frag = document.createDocumentFragment();
+      text.split(EMOJI_RE).forEach(part => {
+        const name = EMOJI_ICON[part.replace("\uFE0F", "")];
+        if (name) {
+          const holder = document.createElement("span");
+          holder.innerHTML = ico(name);
+          frag.appendChild(holder.firstChild);
+        } else if (part) {
+          frag.appendChild(document.createTextNode(part));
+        }
+      });
+      node.parentNode.replaceChild(frag, node);
+    });
+  });
+}
+
+const PICTO_RE = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)/gu;
+const GRAY_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "OPTION", "TITLE"]);
+
+function grayEmoji(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parent = node.parentNode;
+      if (!parent || GRAY_SKIP.has(parent.nodeName) || (parent.classList && parent.classList.contains("emo"))) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      PICTO_RE.lastIndex = 0;
+      return PICTO_RE.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const frag = document.createDocumentFragment();
+    node.nodeValue.split(PICTO_RE).forEach((part, i) => {
+      if (!part) return;
+      if (i % 2 === 1) {
+        const span = document.createElement("span");
+        span.className = "emo";
+        span.textContent = part;
+        frag.appendChild(span);
+      } else {
+        frag.appendChild(document.createTextNode(part));
+      }
+    });
+    node.parentNode.replaceChild(frag, node);
+  });
+}
+
+new MutationObserver(() => {
+  if (iconifyQueued) return;
+  iconifyQueued = true;
+  requestAnimationFrame(() => { iconifyQueued = false; iconify(document.body); grayEmoji(document.body); hydratePhotos(); hydrateItemPhotos(); });
+}).observe(document.body, { childList: true, subtree: true });
+
+function catText(name) {
+  const plain = String(name ?? "").replace(PICTO_RE, "").replace(/\uFE0F/g, "").replace(/\s+/g, " ").trim();
+  return plain || String(name ?? "");
+}
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function enc(str) {
+  return encodeURIComponent(String(str ?? ""));
+}
+
+function isAdmin() {
+  return Boolean(ME && ME.role === "admin");
+}
+
+function canAdd() {
+  return ["admin", "manager", "editor", "assistant"].includes(ME?.role);
+}
+
+function canUsers() {
+  return ["admin", "manager"].includes(ME?.role);
+}
+
+function canEquip() {
+  return ["admin", "manager", "editor"].includes(ME?.role);
+}
+
+function canEquipStatus() {
+  return ["admin", "manager", "editor", "director"].includes(ME?.role);
+}
+
+function canReports() {
+  return ["admin", "manager", "editor", "assistant", "director"].includes(ME?.role);
+}
+
+function canWriteOff() {
+  return Boolean(ME) && ME.role !== "director";
+}
+
+function canUndo() {
+  return canEdit();
+}
+
+function canEdit() {
+  return ["admin", "manager", "editor", "assistant"].includes(ME?.role);
+}
+
+function formField(labelText, id, type = "text", defaultVal = "") {
+  return `<label for="${esc(id)}">${esc(labelText)}</label><input type="${esc(type)}" id="${esc(id)}" value="${esc(defaultVal)}">`;
+}
+
+function itemCard(i, showCategory = true) {
+  return `<div class="card click" onclick="go('item', ${Number(i.id)})">
+    ${i.photo ? `<div class="thumb"><img data-ph="${Number(i.id)}" alt=""></div>` : ""}
+    <div class="card-main">
+      <div class="title">${esc(i.name)}</div>
+      ${showCategory ? `<div class="sub">${esc(catText(i.category))}</div>` : ""}
+    </div>
+    <span class="qty ${i.quantity <= (i.min ?? 3) ? "low" : ""}">${i.quantity} ${uLabel(i.unit)}</span>
+  </div>`;
+}
+
+function topbar(title, backTo = "menu") {
+  pendingBack = backTo || null;
+  return `<div class="topbar">
+    ${backTo && !HAS_TG_BACK ? `<span class="back" onclick="go('${esc(backTo)}')">←</span>` : ""}
+    <h1 style="margin:0">${esc(title)}</h1>
+  </div>`;
+}
+
+function haptic(kind = "light") {
+  try {
+    const hf = tg && tg.HapticFeedback;
+    if (!hf) return;
+    if (kind === "success" || kind === "error" || kind === "warning") hf.notificationOccurred(kind);
+    else hf.impactOccurred(kind);
+  } catch (_e) {}
+}
+
+document.addEventListener("click", e => {
+  if (e.target.closest && e.target.closest("button, .card.click, .menu-btn, .tab, .tile, .searchbar, .thumb")) haptic("light");
+}, true);
+
+let snackTimer = null;
+function snack(msg, actionLabel, onAction, ms) {
+  document.querySelectorAll(".snack").forEach(n => n.remove());
+  clearTimeout(snackTimer);
+  const el = document.createElement("div");
+  el.className = "snack";
+  const text = document.createElement("span");
+  text.style.flex = "1";
+  text.textContent = String(msg);
+  el.appendChild(text);
+  if (actionLabel) {
+    const btn = document.createElement("button");
+    btn.textContent = actionLabel;
+    btn.onclick = () => { el.remove(); if (onAction) onAction(); };
+    el.appendChild(btn);
+  }
+  document.body.appendChild(el);
+  snackTimer = setTimeout(() => el.remove(), ms || Math.min(7000, 2600 + String(msg).length * 40));
+}
+
+function toast(msg) {
+  const text = String(msg);
+  if (/^помилка|не вдалося|недостатньо|не можна|не знайдено/i.test(text)) haptic("error");
+  snack(text);
+}
+
+function dialog({ title, text, ok = "ОК", cancel = null, danger = false }) {
+  return new Promise(resolve => {
+    const ov = document.createElement("div");
+    ov.className = "modal-overlay";
+    ov.innerHTML = `<div class="modal">${title ? `<h2>${esc(title)}</h2>` : ""}<p class="dlg-text">${esc(text)}</p><div class="row" style="flex-wrap:nowrap">${cancel ? `<button class="btn secondary" style="flex:1" id="dlg_cancel">${esc(cancel)}</button>` : ""}<button class="btn ${danger ? "bad" : ""}" style="flex:1" id="dlg_ok">${esc(ok)}</button></div></div>`;
+    document.body.appendChild(ov);
+    const close = v => { ov.remove(); resolve(v); };
+    ov.querySelector("#dlg_ok").onclick = () => close(true);
+    const c = ov.querySelector("#dlg_cancel");
+    if (c) c.onclick = () => close(false);
+    ov.addEventListener("click", e => { if (e.target === ov) close(false); });
+  });
+}
+
+function confirmDlg(msg, opts = {}) {
+  const danger = opts.danger ?? /видал|назавжди/i.test(String(msg));
+  return dialog({ text: String(msg), ok: opts.ok || (danger ? "Видалити" : "Так"), cancel: "Скасувати", danger });
+}
+
+function alertDlg(msg) {
+  return dialog({ text: String(msg), ok: "Зрозуміло" }).then(() => undefined);
+}
+
+const TABS = [
+  { id: "home", icon: "home", label: "Головна", route: "menu", routes: ["menu", "search", "deficit", "reports", "scan"] },
+  { id: "stock", icon: "box", label: "Склад", route: "categories", routes: ["categories", "items", "item", "audit", "auditcount", "cart"] },
+  { id: "equip", icon: "factory", label: "Обладнання", route: "equipment", routes: ["equipment", "parts", "eqqr", "mh", "downtime"] },
+  { id: "hist", icon: "list", label: "Історія", route: "adminlogs", routes: ["adminlogs"] },
+  { id: "me", icon: "user", label: "Профіль", route: "profile", routes: ["profile", "admin"] },
+];
+let currentRoute = "menu";
+const tabbar = document.createElement("nav");
+tabbar.id = "tabbar";
+tabbar.innerHTML = `<div class="tabs">${TABS.map(t => `<button class="tab" data-tab="${t.id}" onclick="go('${t.route}')"><span class="tico">${ico(t.icon, "back")}${ico(t.icon)}</span><span>${t.label}</span></button>`).join("")}</div>`;
+document.body.appendChild(tabbar);
+
+function syncTabbar() {
+  tabbar.classList.toggle("on", Boolean(ME && ME.status === "approved") && currentRoute !== "scan");
+  const active = TABS.find(t => t.routes.includes(currentRoute));
+  tabbar.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", Boolean(active && b.dataset.tab === active.id)));
+  if (typeof renderCartFab === "function") renderCartFab();
+}
+
+function dayDate(str) {
+  const d = new Date(String(str).replace(" ", "T") + "Z");
+  return isNaN(d) ? null : d;
+}
+
+function dayLabel(str) {
+  const d = dayDate(str);
+  if (!d) return String(str).slice(0, 10);
+  const today = new Date();
+  const yest = new Date();
+  yest.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Сьогодні";
+  if (d.toDateString() === yest.toDateString()) return "Вчора";
+  const opts = { day: "numeric", month: "long" };
+  if (d.getFullYear() !== today.getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString("uk-UA", opts);
+}
+
+function fmtTime(str) {
+  const d = dayDate(str);
+  return d ? d.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }) : esc(str);
+}
+
+function groupDays(rows, dateOf, rowHtml) {
+  let last = "";
+  let out = "";
+  rows.forEach(r => {
+    const d = dayDate(dateOf(r));
+    const key = d ? d.toDateString() : String(dateOf(r));
+    if (key !== last) {
+      out += `<div class="day-label">${esc(dayLabel(dateOf(r)))}</div>`;
+      last = key;
+    }
+    out += rowHtml(r);
+  });
+  return out;
+}
+
+function emptyHtml(text, ctaLabel, ctaJs) {
+  return `<div class="empty">${ico("box")}<div>${esc(text)}</div>${ctaLabel ? `<button class="btn" onclick="${ctaJs}">${esc(ctaLabel)}</button>` : ""}</div>`;
+}
+
+const itemPhotoCache = {};
+function loadItemPhoto(id) {
+  if (!(id in itemPhotoCache)) {
+    itemPhotoCache[id] = fetch(API_BASE + `/api/items/${id}/photo`, { headers: { "X-Telegram-Init-Data": initData } })
+      .then(r => (r.ok ? r.blob() : null))
+      .then(b => (b ? URL.createObjectURL(b) : null))
+      .catch(() => null);
+  }
+  return itemPhotoCache[id];
+}
+
+function hydrateItemPhotos() {
+  document.querySelectorAll("img[data-ph]:not([data-done])").forEach(async img => {
+    img.dataset.done = "1";
+    const url = await loadItemPhoto(img.dataset.ph);
+    if (url) { img.src = url; img.classList.add("on"); }
+  });
+}
+
+async function compressImage(file, maxSide = 720) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k));
+    const hgt = Math.max(1, Math.round(img.naturalHeight * k));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = hgt;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, hgt);
+    ctx.drawImage(img, 0, 0, w, hgt);
+    let q = 0.78;
+    let out = canvas.toDataURL("image/jpeg", q);
+    while (out.length > 500000 && q > 0.4) { q -= 0.1; out = canvas.toDataURL("image/jpeg", q); }
+    return out;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function photoPick(id) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.onchange = async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    try {
+      snack("Завантажую фото…", null, null, 4000);
+      const data = await compressImage(file);
+      await api(`/api/items/${id}/photo`, { method: "POST", body: { data } });
+      delete itemPhotoCache[id];
+      haptic("success");
+      snack("Фото збережено");
+      if (currentRoute === "item") go("item", id);
+    } catch (e) {
+      toast(e.message || "Не вдалося завантажити фото");
+    }
+  };
+  input.click();
+}
+
+async function photoOpen(id) {
+  const url = await loadItemPhoto(id);
+  if (!url) return canEdit() ? photoPick(id) : undefined;
+  const ov = document.createElement("div");
+  ov.className = "modal-overlay";
+  ov.innerHTML = `<div class="modal"><img class="photo-big" src="${url}" alt=""><div class="row" style="flex-wrap:nowrap">${canEdit() ? `<button class="btn secondary" style="flex:1" id="ph_new">Замінити</button><button class="btn secondary" style="flex:1" id="ph_del">Видалити</button>` : ""}<button class="btn" style="flex:1" id="ph_close">Закрити</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.querySelector("#ph_close").onclick = close;
+  ov.addEventListener("click", e => { if (e.target === ov) close(); });
+  const nw = ov.querySelector("#ph_new");
+  if (nw) nw.onclick = () => { close(); photoPick(id); };
+  const del = ov.querySelector("#ph_del");
+  if (del) del.onclick = async () => {
+    close();
+    if (!(await confirmDlg("Видалити фото цього товару?"))) return;
+    try {
+      await api(`/api/items/${id}/photo`, { method: "DELETE" });
+      delete itemPhotoCache[id];
+      snack("Фото видалено");
+      if (currentRoute === "item") go("item", id);
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+}
+
+async function togglePin(id) {
+  try {
+    const r = await api(`/api/items/${id}/pin`, { method: "POST" });
+    haptic("success");
+    snack(r.pinned ? "Закріплено на головній" : "Відкріплено");
+    if (currentRoute === "item") go("item", id);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function askForm(title, fields) {
+  return new Promise(resolve => {
+    const ov = document.createElement("div");
+    ov.className = "modal-overlay";
+    ov.innerHTML = `<div class="modal"><h2>${esc(title)}</h2>` +
+      fields.map(f => f.type === "select"
+        ? `<label>${esc(f.label)}</label><select id="mf_${esc(f.id)}">${f.options.map(o => `<option value="${esc(o.value)}" ${o.value === f.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`
+        : f.type === "textarea"
+        ? `<label>${esc(f.label)}</label><textarea id="mf_${esc(f.id)}" placeholder="${esc(f.placeholder || "")}">${esc(f.value || "")}</textarea>`
+        : `<label>${esc(f.label)}</label><input id="mf_${esc(f.id)}" type="${esc(f.type || "text")}" value="${esc(f.value || "")}" placeholder="${esc(f.placeholder || "")}" ${f.type === "number" ? 'inputmode="numeric" min="1"' : ""}>`).join("") +
+      `<div class="row" style="flex-wrap:nowrap"><button class="btn secondary" style="flex:1" id="mf_cancel">Скасувати</button><button class="btn" style="flex:1" id="mf_ok">ОК</button></div></div>`;
+    document.body.appendChild(ov);
+    const close = v => { ov.remove(); resolve(v); };
+    ov.querySelector("#mf_cancel").onclick = () => close(null);
+    ov.querySelector("#mf_ok").onclick = () => {
+      const out = {};
+      fields.forEach(f => { out[f.id] = ov.querySelector("#mf_" + f.id).value; });
+      close(out);
+    };
+  });
+}
+
+function openLink(url) {
+  if (tg && typeof tg.openLink === "function") { tg.openLink(url); return false; }
+  return true;
+}
+
+async function api(path, { method = "GET", body } = {}) {
+  const res = await fetch(API_BASE + path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Telegram-Init-Data": initData,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    let msg = res.statusText || `Помилка ${res.status}`;
+    try {
+      const errJson = await res.json();
+      msg = errJson.detail || errJson.error || errJson.message || msg;
+    } catch (_e) {}
+    throw new Error(msg);
+  }
+  const ct = res.headers.get("content-type") || "";
+  return ct.includes("application/json") ? res.json() : res;
+}
+
+const ROLE_LABELS = { admin: "Адмін", manager: "Зав складу", director: "Керівник", editor: "Механік", assistant: "Помічник складу", worker: "Працівник" };
+const ROLE_COLORS = { admin: "#2481cc", manager: "#8e44ad", director: "#c0392b", editor: "#388a34", assistant: "#16a0a0", worker: "#e09f3a" };
+
+function uLabel(u) {
+  return !u || u === "шт" ? "шт." : esc(u);
+}
+
+function fmtDate(str) {
+  const d = new Date(String(str).replace(" ", "T") + "Z");
+  return isNaN(d) ? esc(str) : d.toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+const photoCache = {};
+function avatar(uid, name, size) {
+  const ch = esc(String(name || "?").trim().charAt(0).toUpperCase());
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.45)}px"><span>${ch}</span><img data-uid="${Number(uid)}" alt=""></div>`;
+}
+function hydratePhotos() {
+  document.querySelectorAll("img[data-uid]").forEach(async img => {
+    const uid = img.dataset.uid;
+    if (!(uid in photoCache)) {
+      photoCache[uid] = fetch(API_BASE + `/api/users/${uid}/photo`, { headers: { "X-Telegram-Init-Data": initData } })
+        .then(r => (r.ok ? r.blob() : null))
+        .then(b => (b ? URL.createObjectURL(b) : null))
+        .catch(() => null);
+    }
+    const url = await photoCache[uid];
+    if (url) { img.src = url; img.classList.add("on"); }
+  });
+}
+
+let EQLIST = [];
+
+function eqSelectHtml() {
+  if (!EQLIST.length) return "";
+  const groups = {};
+  EQLIST.forEach(e => { const k = `${e.workshop} · ${e.line}`; (groups[k] = groups[k] || []).push(e); });
+  return `<div class="field">${ico("wrench")}<select id="eqsel" onchange="eqChanged()"><option value="">Обладнання (необов’язково)</option>${Object.entries(groups).map(([k, arr]) => `<optgroup label="${esc(k)}">${arr.map(e => `<option value="${Number(e.id)}">${esc(e.name)}</option>`).join("")}</optgroup>`).join("")}</select>${ico("chev", "chev")}</div>`;
+}
+
+function eqChanged() {
+  const reason = document.getElementById("reason");
+  if (!reason) return;
+  const chosen = Boolean(document.getElementById("eqsel")?.value);
+  reason.placeholder = chosen ? "Куди списали (обов’язково)" : "Примітка (необов’язково)";
+  if (!chosen) reason.classList.remove("invalid");
+}
+
+function stepQty(delta) {
+  const input = document.getElementById("qty");
+  if (!input) return;
+  const cur = parseInt(input.value, 10);
+  input.value = Math.max(1, (Number.isInteger(cur) ? cur : 1) + delta);
+}
+
+function stockPill(item) {
+  const q = Number(item.quantity);
+  const low = q <= (item.min ?? 3);
+  const text = q <= 0 ? "Закінчився" : `${low ? "Мало" : "В наявності"}: ${q} ${unitPlain(item.unit)}`;
+  return `<span class="pill ${low ? "low" : "ok"}">${esc(text)}</span>`;
+}
+
+function unitPlain(u) {
+  return !u || u === "шт" ? "шт." : String(u);
+}
+
+function stockHint(item) {
+  const q = Number(item.quantity);
+  const min = Number(item.min ?? 3);
+  const u = esc(unitPlain(item.unit));
+  if (q <= 0) return `<div class="hint-line low">${ico("alert")}<span>Закінчився · мінімум ${min} ${u}</span></div>`;
+  if (q <= min) return `<div class="hint-line low">${ico("alert")}<span>Залишилось ${q} ${u} — ${q < min ? "нижче мінімуму" : "це мінімум"} (${min})</span></div>`;
+  return "";
+}
+
+let CART_ITEM = null;
+
+function itemControls(item, reasons) {
+  CART_ITEM = item;
+  return `<div class="form" style="margin-top:0">
+    <div class="stepper">
+      <button type="button" onclick="stepQty(-1)" aria-label="Менше">${ico("minus")}</button>
+      <input type="number" id="qty" value="1" min="1" inputmode="numeric" placeholder="Кількість">
+      <button type="button" onclick="stepQty(1)" aria-label="Більше">${ico("plus")}</button>
+    </div>
+    ${eqSelectHtml()}
+    <div class="field">${ico("edit")}<input type="text" id="reason" list="reasons-list" placeholder="Примітка (необов’язково)" oninput="this.classList.remove('invalid')"></div>
+    <datalist id="reasons-list">${reasons.map(r => `<option value="${esc(r)}">`).join("")}</datalist>
+    <div class="row" style="flex-wrap:nowrap">
+      <button class="btn danger" style="flex:1" onclick="changeItemQty(${item.id}, -1)">${ico("minus")} Списати</button>
+      ${canAdd() ? `<button class="btn" style="flex:1" onclick="changeItemQty(${item.id}, 1)">${ico("plus")} Поповнити</button>` : ""}
+    </div>
+    ${ME && ME.role !== "director" ? `<button class="btn secondary" style="width:100%;margin-top:8px" onclick="cartAdd()">${ico("cart")} Додати в кошик</button>` : ""}
+    ${canEdit() ? `<button class="link-danger" onclick="deleteItem(${item.id}, decodeURIComponent('${enc(item.category)}'))">${ico("trash")} Видалити товар</button>` : ""}
+  </div>`;
+}
+
+let lastRouteName = "menu";
+let lastRouteArgs = [];
+const routes = {};
+
+function route(name, fn) {
+  routes[name] = fn;
+}
+
+async function go(name, ...args) {
+  try {
+    stopScanner();
+    currentRoute = name === "previous" ? lastRouteName : name;
+    if (name === "previous") {
+      return await routes[lastRouteName](...lastRouteArgs);
+    }
+    if (name !== "scan" && name !== "item") {
+      lastRouteName = name;
+      lastRouteArgs = args;
+    }
+    if (!routes[name]) throw new Error(`Маршрут "${name}" не знайдено`);
+    await routes[name](...args);
+  } catch (e) {
+    toast("Помилка: " + e.message);
+  }
+}
+
+function renderProfile(gate) {
+  const done = ME && ME.profile_done;
+  render(
+    topbar(gate ? "👤 Заповни профіль" : "👤 Мій профіль", gate ? null : "menu") +
+    `<p class="hint">${gate
+      ? "Перед входом вкажи своє імʼя та логін. Це робиться один раз: дані збережуться, поки ти сам не вийдеш з профілю."
+      : "Твої дані збережені. Адміністратор бачить їх, якщо ти забудеш логін."}</p>
+     ${gate ? "" : `<div class="form"><div class="switch-row"><div class="sw-text"><b>${ico(themePref() === "dark" ? "moon" : "sun", "theme-ico")} Темна тема</b><small>За замовчуванням світла. Вибір запам’ятовується на цьому пристрої.</small></div><label class="switch"><input type="checkbox" id="themeSw" ${themePref() === "dark" ? "checked" : ""} onchange="setTheme(this.checked); document.querySelector('.theme-ico').outerHTML = ico(this.checked ? 'moon' : 'sun', 'theme-ico')" aria-label="Темна тема"><span class="slider"></span></label></div></div>`}
+     <div class="form">
+       ${formField("Імʼя та прізвище", "pfname", "text", (ME && ME.full_name) || "")}
+       ${formField("Логін для входу", "pflogin", "text", (ME && ME.login) || "")}
+       <p class="hint">⚠️ Пароль тут не вказуй: зберігається лише імʼя та логін.</p>
+       <button class="btn" style="width:100%" onclick="saveProfile(${gate ? "true" : "false"})">${gate ? "Зберегти й увійти" : "Зберегти"}</button>
+       ${!gate && done ? `<button class="btn danger" style="width:100%;margin-top:10px" onclick="profileLogout()">Вийти з профілю</button>` : ""}
+     </div>` + (gate ? "" : notifyBlockHtml())
+  );
+}
+
+function notifyBlockHtml() {
+  const list = (ME && ME.notify) || [];
+  if (!list.length) return "";
+  return `<h2>🔔 Сповіщення</h2><p class="hint">Оберіть, які сповіщення надсилати вам у Telegram.</p><div class="form">` +
+    list.map(n => `<label class="chk ${n.available ? "" : "off"}"><input type="checkbox" id="nf_${esc(n.key)}" ${n.enabled ? "checked" : ""} ${n.available ? "" : "disabled"}><span><b>${esc(n.label)}</b><br><small>${n.available ? esc(n.desc) : "Доступно зав складу та адміну."}</small></span></label>`).join("") +
+    `<button class="btn" style="width:100%;margin-top:6px" onclick="saveNotify()">Зберегти</button>
+     <button class="btn secondary" style="width:100%;margin-top:8px" onclick="testNotify()">🔔 Надіслати тестове сповіщення</button>
+     <p class="hint">Щоб сповіщення приходили, один раз відкрий чат із ботом і натисни Start.</p></div>`;
+}
+
+async function saveNotify() {
+  const body = {};
+  ((ME && ME.notify) || []).forEach(n => {
+    const el = document.getElementById("nf_" + n.key);
+    if (el && !el.disabled) body[n.key] = el.checked;
+  });
+  try {
+    const r = await api("/api/profile/notifications", { method: "POST", body });
+    ME.notify = r.notify;
+    toast("Налаштування сповіщень збережено");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function testNotify() {
+  try {
+    await api("/api/profile/notifications/test", { method: "POST", body: {} });
+    toast("Тестове сповіщення надіслано. Перевір чат із ботом.");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+route("profile", async () => {
+  try { ME = await api("/api/me"); } catch (_e) {}
+  renderProfile(false);
+});
+
+async function saveProfile(gate) {
+  const full_name = document.getElementById("pfname").value.trim();
+  const login = document.getElementById("pflogin").value.trim();
+  if (full_name.length < 2) return toast("Вкажи імʼя та прізвище");
+  if (login.length < 2) return toast("Вкажи логін");
+  try {
+    await api("/api/profile", { method: "POST", body: { full_name, login } });
+    ME = await api("/api/me");
+    toast("Профіль збережено");
+    if (gate) return boot();
+    go("menu");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function profileLogout() {
+  if (!(await confirmDlg("Вийти з профілю? Імʼя та логін буде видалено, при наступному вході їх потрібно вписати знову."))) return;
+  try {
+    await api("/api/profile/logout", { method: "POST", body: {} });
+    ME = await api("/api/me");
+    renderProfile(true);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function homeDynHtml(d) {
+  const p = d.pulse || {};
+  const mini = i => {
+    const low = i.quantity <= (i.min ?? 3);
+    return `<div class="card click mini" onclick="go('item', ${Number(i.id)})">${i.photo ? `<div class="thumb"><img data-ph="${Number(i.id)}" alt=""></div>` : ""}<div class="card-main"><div class="t">${esc(i.name)}</div><div class="s ${low ? "low" : ""}">${Number(i.quantity)} ${uLabel(i.unit)}</div></div></div>`;
+  };
+  const pulse = `<div class="pulse">
+    <button class="tile ${p.low ? "bad" : "ok"}" onclick="go('deficit')"><span class="num">${Number(p.low || 0)}</span><span class="lbl">Закінчуються товари</span></button>
+    <button class="tile ${p.downtime_minutes > 0 ? "warn" : "ok"}" onclick="go('downtime')"><span class="num">${p.downtime_minutes > 0 ? fmtMin(p.downtime_minutes) : "0"}</span><span class="lbl">Простої сьогодні${p.downtime_count ? " · " + Number(p.downtime_count) : ""}</span></button>
+    <button class="tile ${p.due_soon ? "warn" : "ok"}" onclick="go('mh')"><span class="num">${Number(p.due_soon || 0)}</span><span class="lbl">Скоро заміна</span></button>
+  </div>`;
+  return pulse +
+    ((d.pinned || []).length ? `<h2>${ico("star")} Закріплені</h2><div class="grid2">${d.pinned.map(mini).join("")}</div>` : "") +
+    ((d.frequent || []).length ? `<h2>${ico("clock")} Часто потрібні</h2><div class="grid2">${d.frequent.map(mini).join("")}</div>` : "");
+}
+
+route("menu", async () => {
+  pendingBack = null;
+  const roleName = ROLE_LABELS[ME?.role] || "Працівник";
+  const nav = (icon, label, to, extra = "") => `<button class="tile nav-tile ${extra}" onclick="go('${to}')">${ico(icon)}<span>${label}</span></button>`;
+  render(`
+    <div class="home-head">
+    <div style="display:flex;align-items:center;gap:12px;margin:2px 0 10px">
+      ${ME ? avatar(ME.user_id, ME.username, 44) : ""}
+      <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px">${ME ? esc(ME.full_name || ME.username) : "Склад"}</div><div class="hint" style="margin:0">${roleName}${ME && ME.login ? " · логін: " + esc(ME.login) : ""}</div></div>
+    </div>
+    <div class="searchbar" onclick="go('search')">${ico("search")}<span>Пошук товару або машини</span></div>
+    </div>
+    <div id="homedyn"><div class="pulse"><div class="skel" style="height:76px;margin:0"></div><div class="skel" style="height:76px;margin:0"></div><div class="skel" style="height:76px;margin:0"></div></div></div>
+    <h2>Розділи</h2>
+    <div class="grid2">
+      ${nav("alert", "Дефіцит і залишки", "deficit")}
+      ${nav("camera", "Сканувати QR", "scan")}
+      ${nav("timer", "Мотогодини", "mh")}
+      ${canReports() ? nav("chart", "Звіти", "reports") : ""}
+      ${canUsers() ? nav("clipboard", "Ревізія", "audit") : ""}
+      ${canUsers() ? nav("gear", "Адмінка", "admin", "admin") : ""}
+    </div>
+    ${ME && ME.status === "pending" ? `<p class="hint">Ваш акаунт очікує підтвердження адміністратора.</p>` : ""}
+  `);
+  const box = () => document.getElementById("homedyn");
+  try {
+    const data = await api("/api/home");
+    if (currentRoute === "menu" && box()) box().innerHTML = homeDynHtml(data);
+  } catch (_e) {
+    if (box()) box().innerHTML = "";
+  }
+});
+
+let CATS = [];
+let UNITS = {};
+let deleteMode = false;
+let unitMode = false;
+const UNIT_OPTIONS = [
+  { value: "шт", label: "шт — штуки" },
+  { value: "м", label: "м — метри" },
+  { value: "см", label: "см — сантиметри" },
+  { value: "мм", label: "мм — міліметри" },
+];
+
+route("categories", async () => {
+  deleteMode = false;
+  unitMode = false;
+  render(topbar("Категорії", "menu") + `${LOADING_HTML}`);
+  CATS = await api("/api/categories");
+  try { UNITS = await api("/api/categories/units"); } catch (_e) { UNITS = {}; }
+  renderCategories();
+});
+
+function renderCategories(typed = "") {
+  render(
+    topbar("📦 Категорії", "menu") +
+    (deleteMode ? `<p class="hint" style="color:#e0433a">Режим видалення: натисни на категорію, яку треба видалити.</p>` : "") +
+    (unitMode ? `<p class="hint" style="color:#2f6fed">Режим одиниць: натисни на категорію, щоб змінити одиницю виміру (шт, м, см, мм).</p>` : "") +
+    (CATS.length
+      ? CATS.map((c, i) => {
+        const u = UNITS[c] || "шт";
+        const right = deleteMode ? "✕" : unitMode ? `✎ ${esc(u)}` : (u !== "шт" ? `<span style="font-size:14px;color:var(--hint)">${esc(u)}</span>` : "");
+        return `<div class="card click ${deleteMode ? "deleting" : ""} ${unitMode ? "unitmode" : ""}" onclick="catClick(${i})"><span class="title">${esc(catText(c))}</span><span style="margin-left:auto">${right}</span></div>`;
+      }).join("")
+      : emptyHtml("Категорій поки немає", canEdit() ? "Створити категорію" : "", "document.getElementById('newcat')?.focus()")) +
+    (canEdit()
+      ? `<div class="form"><h2>Додати категорію</h2>${formField("Назва категорії", "newcat", "text", typed)}<label for="newunit">Одиниця виміру</label><select id="newunit">${UNIT_OPTIONS.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("")}</select><div class="row"><button class="btn" onclick="createCategory()">＋ Створити категорію</button><button class="btn danger" onclick="toggleDeleteMode()">${deleteMode ? "Готово" : "－ Видалити категорію"}</button></div><div class="row" style="margin-top:8px"><button class="btn secondary" onclick="toggleUnitMode()">${unitMode ? "Готово" : "📏 Змінити одиницю виміру"}</button></div></div>`
+      : "")
+  );
+}
+
+function catClick(i) {
+  const name = CATS[i];
+  if (name === undefined) return;
+  if (deleteMode) return deleteCategory(name);
+  if (unitMode) return changeCategoryUnit(name);
+  go("items", name);
+}
+
+function toggleDeleteMode() {
+  const typed = document.getElementById("newcat")?.value || "";
+  deleteMode = !deleteMode;
+  unitMode = false;
+  renderCategories(typed);
+}
+
+function toggleUnitMode() {
+  const typed = document.getElementById("newcat")?.value || "";
+  unitMode = !unitMode;
+  deleteMode = false;
+  renderCategories(typed);
+}
+
+async function changeCategoryUnit(name) {
+  const res = await askForm(`Одиниця виміру: ${name}`, [
+    { id: "unit", label: "Рахувати в", type: "select", value: UNITS[name] || "шт", options: UNIT_OPTIONS },
+  ]);
+  if (!res) return;
+  try {
+    await api("/api/categories/unit", { method: "POST", body: { name, unit: res.unit } });
+    UNITS[name] = res.unit;
+    toast("Одиницю змінено");
+    renderCategories();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function deleteCategory(name) {
+  if (!(await confirmDlg(`Видалити категорію «${name}»?`))) return;
+  try {
+    await api("/api/categories/delete", { method: "POST", body: { name } });
+    CATS = CATS.filter(c => c !== name);
+    toast("Категорію видалено");
+    renderCategories();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function createCategory() {
+  const input = document.getElementById("newcat");
+  const name = input ? input.value.trim() : "";
+  if (!name) return toast("Введи назву категорії");
+  try {
+    const unit = document.getElementById("newunit")?.value || "шт";
+    await api("/api/categories", { method: "POST", body: { name, unit } });
+    toast("Категорію створено");
+    go("categories");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+route("items", async (category) => {
+  const catName = String(category);
+  render(topbar(catText(catName), "categories") + `<div class="center">Завантаження товарів…</div>`);
+  const items = await api("/api/items?category=" + enc(catName));
+  if (!(catName in UNITS)) { try { UNITS = await api("/api/categories/units"); } catch (_e) {} }
+  const catUnit = UNITS[catName] || (items[0] && items[0].unit) || "шт";
+  render(
+    topbar(catText(catName), "categories") +
+    (items.length
+      ? items.map(i => itemCard(i, false)).join("")
+      : emptyHtml("У цій категорії товарів поки немає", canEdit() ? "Додати товар" : "", "document.getElementById('newitem')?.focus()")) +
+    (canEdit()
+      ? `<div class="form"><h2>Додати товар</h2>${formField("Назва товару", "newitem")}${formField("Початкова кількість (" + catUnit + ")", "newqty", "number", "0")}<button class="btn" onclick="createItem(decodeURIComponent('${enc(catName)}'))">＋ Додати товар</button></div>`
+      : "")
+  );
+});
+
+async function createItem(category) {
+  const name = document.getElementById("newitem").value.trim();
+  const quantity = Number(document.getElementById("newqty").value || 0);
+  if (!name) return toast("Введи назву товару");
+  if (!Number.isInteger(quantity) || quantity < 0) return toast("Кількість має бути цілим невід’ємним числом");
+  try {
+    await api("/api/items", { method: "POST", body: { name, quantity, category } });
+    toast("Товар додано");
+    go("items", category);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+let ITEM_VIEW = null;
+
+route("item", async (id) => {
+  render(topbar("Товар", "previous") + LOADING_HTML);
+  const item = await api("/api/items/" + id);
+  ITEM_VIEW = item;
+  const history = item.history || [];
+  let reasons = [];
+  try { reasons = await api("/api/reasons"); } catch (_e) {}
+  if (!EQLIST.length) { try { EQLIST = await api("/api/equipment/list"); } catch (_e) {} }
+  const thumb = item.photo
+    ? `<div class="thumb lg" onclick="photoOpen(${item.id})"><img data-ph="${item.id}" alt=""></div>`
+    : (canEdit() ? `<div class="thumb lg add" onclick="photoPick(${item.id})" title="Додати фото">${ico("camera")}</div>` : "");
+  render(
+    topbar(item.name, "previous") +
+    `<div class="card" style="gap:12px;align-items:flex-start">
+      ${thumb}
+      <div class="card-main">
+        <div class="title">${esc(item.name)}</div>
+        <div class="sub">${esc(catText(item.category))}</div>
+        <div style="margin-top:8px">${stockPill(item)}</div>
+      </div>
+      <button class="icon-btn ${item.pinned ? "on" : ""}" style="flex:none" onclick="togglePin(${item.id})" aria-label="Закріпити">${ico("star", item.pinned ? "fill" : "")}</button>
+    </div>
+    ${stockHint(item)}
+    ${canWriteOff() ? itemControls(item, reasons) : ""}
+    ${canUsers() ? `<div class="form"><div class="label-row">${ico("send")}<span>Мінімальний залишок (при ньому приходить сповіщення в Telegram)</span></div><div class="row" style="flex-wrap:nowrap;align-items:stretch"><input type="number" id="minqty" value="${item.min_qty ?? ""}" placeholder="за замовч. ${Number(item.min)}" min="0" inputmode="numeric" style="flex:1;margin:0"><button class="btn soft" onclick="saveMinQty(${item.id})">${ico("check")} Зберегти</button></div></div>` : ""}
+    <h2>${ico("clock")} Історія операцій</h2>` +
+    (history.length
+      ? groupDays(history, h => h.date, h => `<div class="history ${h.action === "inc" ? "hist-inc" : "hist-dec"} ${h.reverted ? "reverted" : ""}"><b class="hist-qty">${h.action === "inc" ? "+" : "−"}${h.qty} ${uLabel(item.unit)}</b> · ${esc(h.username || "")} · ${fmtTime(h.date)}${h.reverted ? " · ↩️ скасовано" : ""}${h.equipment ? "<br>🏭 " + esc(h.equipment) + (h.equipment_place ? " (" + esc(h.equipment_place) + ")" : "") : ""}${h.reason ? `<br><span class="tag">${esc(h.reason)}</span>` : ""}</div>`)
+      : `<div class="empty">Історії поки немає</div>`)
+  );
+});
+
+async function changeItemQty(itemId, sign) {
+  const amount = parseInt(document.getElementById("qty").value, 10);
+  const reason = (document.getElementById("reason").value || "").trim();
+  if (!Number.isInteger(amount) || amount < 1) return toast("Вкажи ціле число більше нуля");
+  const eqv = document.getElementById("eqsel")?.value;
+  if (sign < 0 && eqv && !reason) {
+    haptic("warning");
+    const reasonEl = document.getElementById("reason");
+    if (reasonEl) reasonEl.classList.add("invalid");
+    await alertDlg("Вкажіть, куди списали");
+    if (reasonEl) reasonEl.focus();
+    return;
+  }
+  const unit = unitPlain(ITEM_VIEW && ITEM_VIEW.unit);
+  if (sign < 0 && amount > 20) {
+    const ok = await confirmDlg(`Списати ${amount} ${unit}? Це більше, ніж зазвичай.`, { ok: "Списати", danger: false });
+    if (!ok) return;
+  }
+  try {
+    const body = { delta: sign * amount };
+    if (sign < 0 && reason) body.reason = reason;
+    if (sign < 0 && eqv) body.equipment_id = Number(eqv);
+    const res = await api(`/api/items/${itemId}/qty`, { method: "POST", body });
+    haptic("success");
+    const logId = res && res.log_id;
+    snack(`${sign < 0 ? "Списано" : "Додано"} ${amount} ${unit}`, canUndo() && logId ? "Скасувати" : null, () => undoQuick(logId, itemId), 7000);
+    go("item", itemId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function undoQuick(logId, itemId) {
+  try {
+    await api(`/api/logs/${logId}/undo`, { method: "POST" });
+    haptic("success");
+    snack("Операцію скасовано");
+    if (currentRoute === "item") go("item", itemId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function deleteItem(itemId, category) {
+  if (!(await confirmDlg("Видалити цей товар зі складу назавжди?"))) return;
+  try {
+    await api(`/api/items/${itemId}`, { method: "DELETE" });
+    toast("Товар видалено");
+    go("items", category);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+route("search", async () => {
+  render(
+    topbar("Пошук", "menu") +
+    `<input type="text" id="q" placeholder="Назва товару або машини" oninput="searchNow()">
+     <div id="results" class="hint">Почни вводити назву товару</div>`
+  );
+  setTimeout(() => document.getElementById("q")?.focus(), 60);
+});
+
+let searchTimer = null;
+function searchNow() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    const q = document.getElementById("q")?.value.trim();
+    const out = document.getElementById("results");
+    if (!out) return;
+    if (!q) {
+      out.textContent = "Почни вводити назву товару";
+      return;
+    }
+    try {
+      const rows = await api("/api/search?q=" + enc(q));
+      out.innerHTML = rows.length ? rows.map(i => itemCard(i)).join("") : `<div class="empty">Нічого не знайдено</div>`;
+    } catch (e) {
+      out.textContent = e.message;
+    }
+  }, 250);
+}
+
+route("deficit", async () => {
+  render(topbar("Дефіцит", "menu") + `${LOADING_HTML}`);
+  const [rows, log] = await Promise.all([api("/api/deficit"), api("/api/deficit/log?limit=50").catch(() => [])]);
+  render(
+    topbar("⚠️ Дефіцит", "menu") +
+    `<p class="hint">Показані товари, залишок яких не більший за мінімальний (за замовчуванням 3).</p>` +
+    (rows.length ? rows.map(i => itemCard(i)).join("") : `<div class="empty">Товарів із критично малим залишком немає</div>`) +
+    `<h2>📒 Журнал сповіщень про дефіцит</h2>` +
+    (log.length
+      ? log.map(a => `<div class="card click" onclick="go('item', ${Number(a.item_id)})"><div class="card-main"><div class="title">#${Number(a.id)} · ${esc(a.item_name)}</div><div class="sub">${a.kind === "zero" ? "Закінчився" : "Мало"}: ${Number(a.qty)} ${uLabel(a.unit)} (мінімум ${Number(a.min)})<br>${fmtDate(a.created_at)}${a.actor ? " · " + esc(a.actor) : ""}</div></div></div>`).join("")
+      : `<div class="empty">Сповіщень про дефіцит поки не було</div>`)
+  );
+});
+
+async function fetchQrUrl(equipId) {
+  const response = await fetch(`${API_BASE}/api/equipment/${equipId}/qr`, {
+    headers: { "X-Telegram-Init-Data": initData }
+  });
+  if (!response.ok) throw new Error("Не вдалося отримати QR-код");
+  return URL.createObjectURL(await response.blob());
+}
+
+async function showEquipQR(equipId, nameEnc) {
+  const name = nameEnc ? decodeURIComponent(nameEnc) : "";
+  const holder = document.getElementById("qrholder");
+  if (!holder) return;
+  try {
+    const url = await fetchQrUrl(equipId);
+    holder.innerHTML = `<div class="qrcard" style="max-width:240px;margin:10px auto"><img src="${url}" alt="QR" style="max-width:200px"><div>${esc(name)}</div></div><p class="hint center">Скануй цей код у розділі «Сканувати QR обладнання», щоб відкрити картку.</p>`;
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function sendQrPdf(scope, lineId, wsEnc) {
+  const status = document.getElementById("qrpdfstatus");
+  if (status) status.textContent = "⏳ Формую PDF, зачекай…";
+  const body = { scope };
+  if (lineId) body.line_id = lineId;
+  if (wsEnc) body.workshop = decodeURIComponent(wsEnc);
+  try {
+    const r = await api("/api/equipment/qr-pdf", { method: "POST", body });
+    if (status) status.textContent = `✅ PDF надіслано в чат із ботом: ${Number(r.count)} QR-кодів, сторінок: ${Number(r.pages)}. Відкрий чат із ботом і друкуй.`;
+  } catch (e) {
+    if (status) status.textContent = "❌ " + e.message;
+  }
+}
+
+route("eqqr", async (lineId) => {
+  render(topbar("📱 QR-коди", "equipment") + `${LOADING_HTML}`);
+  let lines = EQ.lines;
+  if (!lines.length) lines = (await api("/api/equipment")).lines;
+  const line = lines.find(l => l.id === Number(lineId));
+  if (!line) throw new Error("Лінію не знайдено");
+  render(
+    topbar(`📱 ${line.name}`, "equipment") +
+    `<p class="hint">${esc(line.workshop)} · ${esc(line.name)}.</p>` +
+    (canEquip() ? `<h2>🖨 Друк пачкою</h2>
+     <p class="hint">PDF з усіма QR-кодами надійде в чат із ботом (сітка 3×4 на аркуші A4). Відкрий його й друкуй у масштабі 100%.</p>
+     <div class="row" style="margin-bottom:8px"><button class="btn" style="flex:1" onclick="sendQrPdf('line', ${Number(line.id)})">📄 Ця лінія</button></div>
+     <div class="row"><button class="btn secondary" style="flex:1" onclick="sendQrPdf('workshop', null, '${enc(line.workshop)}')">📄 Увесь цех</button><button class="btn secondary" style="flex:1" onclick="sendQrPdf('all')">📄 Усе обладнання</button></div>
+     <div id="qrpdfstatus" class="hint"></div>` : "") +
+    `<div class="qrgrid">${line.equipment.map(e => `<div class="qrcard"><img id="qr_${Number(e.id)}" alt=""><div>${esc(e.name)}</div></div>`).join("")}</div>`
+  );
+  line.equipment.forEach(async e => {
+    try {
+      const img = document.getElementById("qr_" + e.id);
+      if (img) img.src = await fetchQrUrl(e.id);
+    } catch (_e) {}
+  });
+});
+
+let cameraStream = null, scanLoop = false;
+route("scan", async () => {
+  render(
+    topbar("Сканер QR", "menu") +
+    `<p class="hint">Наведи камеру на QR-код обладнання. Якщо камера недоступна, введи код вручну (наприклад: eq_12).</p>
+     <video id="camera" class="video" autoplay playsinline></video>
+     <div class="row">
+       <button class="btn" onclick="startScanner()">Увімкнути камеру</button>
+       <button class="btn secondary" onclick="stopScanner()">Зупинити</button>
+     </div>
+     <div class="form">
+       <label>Код обладнання</label>
+       <input type="text" id="manualqr" placeholder="eq_12">
+       <button class="btn" onclick="openScannedCode()">Відкрити картку</button>
+     </div>
+     <div id="scanstatus" class="hint"></div>`
+  );
+});
+
+async function startScanner() {
+  if (tg && typeof tg.showScanQrPopup === "function") {
+    try {
+      tg.showScanQrPopup({ text: "Наведіть камеру на QR-код обладнання" }, (text) => {
+        const field = document.getElementById("manualqr");
+        if (field) field.value = text;
+        tg.closeScanQrPopup();
+        openScannedCode();
+        return true;
+      });
+      return;
+    } catch (_e) {}
+  }
+  try {
+    if (!("BarcodeDetector" in window)) {
+      throw new Error("Вбудований QR-сканер недоступний. Введи код вручну або відкрий Mini App у Telegram.");
+    }
+    stopScanner();
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    const video = document.getElementById("camera");
+    video.srcObject = cameraStream;
+    const detector = new BarcodeDetector({ formats: ["qr_code"] });
+    scanLoop = true;
+    const tick = async () => {
+      if (!scanLoop || !video || video.readyState < 2) return requestAnimationFrame(tick);
+      try {
+        const codes = await detector.detect(video);
+        if (codes.length) {
+          document.getElementById("manualqr").value = codes[0].rawValue;
+          stopScanner();
+          openScannedCode();
+          return;
+        }
+      } catch (_e) {}
+      requestAnimationFrame(tick);
+    };
+    video.onloadedmetadata = () => video.play().then(tick);
+  } catch (e) {
+    toast(e.message || "Не вдалося запустити камеру");
+  }
+}
+
+function stopScanner() {
+  scanLoop = false;
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+  const video = document.getElementById("camera");
+  if (video) video.srcObject = null;
+}
+
+function openScannedCode() {
+  const code = (document.getElementById("manualqr")?.value || "").trim();
+  const match = code.match(/^(eq|item)_(\d+)$/i);
+  if (!match) return toast("Невірний QR-код. Очікується код виду eq_12");
+  stopScanner();
+  go(match[1].toLowerCase() === "eq" ? "parts" : "item", Number(match[2]));
+}
+
+route("reports", async () => {
+  if (!canReports()) throw new Error("Недостатньо прав");
+  render(
+    topbar("📊 Звіти", "menu") +
+    `<p class="hint">Звіт створюється в Google Таблиці: підсумок по товарах і всі операції за період.</p>
+     <div class="row" style="flex-wrap:nowrap">
+       <button class="btn rep-btn" style="flex:1" onclick="makeReport('day')">День</button>
+       <button class="btn rep-btn" style="flex:1" onclick="makeReport('week')">Тиждень</button>
+       <button class="btn rep-btn" style="flex:1" onclick="makeReport('month')">Місяць</button>
+     </div>
+     <div id="reportstatus" class="hint">Тиждень = останні 7 днів, місяць = останні 30 днів.</div>`
+  );
+});
+
+route("admin", async () => {
+  render(topbar("Адмінка", "menu") + `${LOADING_HTML}`);
+  const [pending, users] = await Promise.all([api("/api/admin/pending"), api("/api/admin/users")]);
+  const roleKeys = Object.keys(ROLE_LABELS).filter(r => r !== "admin" || ME.role === "admin");
+  render(
+    topbar("⚙️ Адмінка", "menu") +
+    `<h2>💾 Резервна копія бази</h2>
+     <p class="hint">Копія надсилається в Telegram зав складу та адміну. Щодня автоматично — після налаштування завдання на сервері, а тут її можна зробити зараз.</p>
+     <button class="btn" style="width:100%" onclick="makeBackup()">Зробити копію зараз</button>
+     ${ME.role === "admin" ? `<h2>🤖 Привітання бота</h2><p class="hint">Бот відповідатиме на /start і покаже кнопку «Відкрити склад». Увімкни один раз. Не поєднується з ботом, що працює через polling (bot.py): його треба зупинити.</p><div class="row"><button class="btn" onclick="webhookAction('enable')">Увімкнути</button><button class="btn secondary" onclick="webhookAction('status')">Перевірити</button><button class="btn secondary" onclick="webhookAction('disable')">Вимкнути</button></div><div id="whstatus" class="hint"></div>` : ""}
+     <div id="backupstatus" class="hint"></div>` +
+    `<h2>Очікують підтвердження</h2>` +
+    (pending.length
+      ? pending.map(u => `
+        <div class="card">
+          ${avatar(u.user_id, u.username, 40)}
+          <div class="card-main">
+            <div class="title">${esc(u.full_name || u.username)}</div>
+            <div class="sub">@${esc(u.username)} · логін: ${esc(u.login || "—")}<br>ID: ${u.user_id}</div>
+          </div>
+          <div class="row">
+            <button class="btn" onclick="approveUser(${u.user_id})">✓</button>
+            <button class="btn danger" onclick="rejectUser(${u.user_id})">×</button>
+          </div>
+        </div>`).join("")
+      : `<div class="empty">Немає нових заявок</div>`) +
+    `<h2>Користувачі та ролі</h2>` +
+    users.filter(u => u.status !== "pending").map(u => {
+      const mine = ME && u.user_id === ME.user_id;
+      const locked = u.role === "admin" && ME.role !== "admin";
+      return `
+      <div class="card" style="align-items:flex-start">
+        ${avatar(u.user_id, u.username, 44)}
+        <div class="card-main">
+          <div class="title">${esc(u.full_name || u.username)}</div>
+          <div class="sub">@${esc(u.username)} · логін: ${esc(u.login || "—")}<br>ID: ${u.user_id} · ${esc(ROLE_LABELS[u.role] || u.role)}</div>
+          ${(mine || locked) ? "" : `
+          <div class="row" style="margin-top:8px">
+            <select style="width:auto;margin:0" onchange="setUserRole(${u.user_id}, this.value)">
+              ${roleKeys.map(r => `<option value="${r}" ${(roleKeys.includes(u.role) ? u.role : "worker") === r ? "selected" : ""}>${esc(ROLE_LABELS[r])}</option>`).join("")}
+            </select>
+            <button class="btn danger" style="padding:6px 10px;font-size:12px" onclick="removeUser(${u.user_id}, '${enc(u.username || u.user_id)}')">🗑 Видалити</button>
+          </div>`}
+        </div>
+      </div>`;
+    }).join("")
+  );
+});
+
+async function makeBackup() {
+  const status = document.getElementById("backupstatus");
+  if (status) status.textContent = "⏳ Створюю копію…";
+  try {
+    const r = await api("/api/admin/backup", { method: "POST", body: {} });
+    if (status) status.textContent = `✅ Готово: ${r.file}, надіслано отримувачам: ${Number(r.sent)}`;
+  } catch (e) {
+    if (status) status.textContent = "❌ " + e.message;
+  }
+}
+
+async function makeReport(period) {
+  const status = document.getElementById("reportstatus");
+  const btns = document.querySelectorAll(".rep-btn");
+  btns.forEach(b => { b.disabled = true; });
+  if (status) status.textContent = "⏳ Формую звіт, зачекай…";
+  try {
+    const r = await api("/api/admin/report", { method: "POST", body: { period } });
+    if (status) status.innerHTML = `✅ Готово, операцій: ${Number(r.operations)}. <a href="${esc(r.url)}" target="_blank" onclick="return openLink(this.href)">Відкрити таблицю</a>`;
+  } catch (e) {
+    if (status) status.textContent = "❌ " + e.message;
+  } finally {
+    btns.forEach(b => { b.disabled = false; });
+  }
+}
+
+async function approveUser(id) {
+  try {
+    await api(`/api/admin/approve/${id}`, { method: "POST", body: {} });
+    go("admin");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function rejectUser(id) {
+  if (!(await confirmDlg("Видалити заявку цього користувача?"))) return;
+  try {
+    await api(`/api/admin/reject/${id}`, { method: "POST", body: {} });
+    go("admin");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function removeUser(id, nameEnc) {
+  if (!(await confirmDlg(`Видалити ${decodeURIComponent(nameEnc)}? Користувач втратить доступ до складу.`))) return;
+  try {
+    await api(`/api/admin/users/${id}`, { method: "DELETE" });
+    toast("Користувача видалено");
+    go("admin");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function setUserRole(id, role) {
+  try {
+    await api(`/api/admin/users/${id}/role`, { method: "POST", body: { role } });
+    toast("Роль оновлено");
+    go("admin");
+  } catch (e) {
+    toast(e.message);
+    go("admin");
+  }
+}
+
+let logFilters = { q: "", user_id: "", action: "", period: "" };
+let logUsers = [];
+
+function logRowHtml(r) {
+  const sign = r.action === "inc" ? "＋" : "−";
+  const note = r.reverted ? " · ↩️ скасовано" : (r.undo_of ? " · ↩️ скасування" : (r.audit_id ? " · 📋 ревізія" : ""));
+  const undoBtn = canUndo() && !r.reverted && !r.undo_of
+    ? `<br><button class="btn secondary" style="margin-top:6px" onclick="undoLog(${Number(r.id)})">↩️ Скасувати операцію</button>` : "";
+  return `<div class="history ${r.action === "inc" ? "hist-inc" : "hist-dec"} ${r.reverted ? "reverted" : ""}"><b class="hist-qty">${sign}${Number(r.qty)} ${uLabel(r.unit)}</b> · <b>${esc(r.item_name || "видалений товар")}</b>${note}<br>👤 ${esc(r.username || r.user_id || "—")} · ${fmtTime(r.date)}${r.equipment ? "<br>🏭 " + esc(r.equipment) + (r.equipment_place ? " (" + esc(r.equipment_place) + ")" : "") : ""}${r.reason ? `<br><span class="tag">${esc(r.reason)}</span>` : ""}${undoBtn}</div>`;
+}
+
+function logFiltersHtml() {
+  const f = logFilters;
+  const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(label)}</option>`;
+  return `<div class="filters">
+    <input class="full" type="text" id="lf_q" value="${esc(f.q)}" placeholder="Товар або обладнання">
+    <select id="lf_period">${opt("", "Увесь час", f.period)}${opt("day", "Сьогодні", f.period)}${opt("week", "Останні 7 днів", f.period)}${opt("month", "Останні 30 днів", f.period)}</select>
+    <select id="lf_action">${opt("", "Усі дії", f.action)}${opt("dec", "Списання", f.action)}${opt("inc", "Надходження", f.action)}</select>
+    <select id="lf_user" class="full">${opt("", "Усі користувачі", f.user_id)}${logUsers.map(u => opt(u.user_id, u.username, f.user_id)).join("")}</select>
+    <button class="btn" onclick="applyLogFilters()">Застосувати</button>
+    <button class="btn secondary" onclick="resetLogFilters()">Скинути</button>
+  </div>`;
+}
+
+async function loadLogs() {
+  const params = new URLSearchParams({ limit: "300" });
+  Object.entries(logFilters).forEach(([k, v]) => { if (v) params.set(k, v); });
+  const box = document.getElementById("logsbox");
+  if (box) box.innerHTML = `${LOADING_HTML}`;
+  try {
+    const rows = await api("/api/logs?" + params.toString());
+    if (box) box.innerHTML = rows && rows.length ? groupDays(rows, r => r.date, logRowHtml) : `<div class="empty">Нічого не знайдено</div>`;
+  } catch (e) {
+    if (box) box.innerHTML = `<div class="empty">Помилка завантаження історії: ${esc(e.message)}</div>`;
+  }
+}
+
+function applyLogFilters() {
+  logFilters = {
+    q: document.getElementById("lf_q").value.trim(),
+    user_id: document.getElementById("lf_user").value,
+    action: document.getElementById("lf_action").value,
+    period: document.getElementById("lf_period").value,
+  };
+  loadLogs();
+}
+
+function resetLogFilters() {
+  logFilters = { q: "", user_id: "", action: "", period: "" };
+  go("adminlogs");
+}
+
+async function undoLog(id) {
+  if (!(await confirmDlg("Скасувати цю операцію? Залишок повернеться до попереднього значення."))) return;
+  try {
+    await api(`/api/logs/${id}/undo`, { method: "POST" });
+    toast("Операцію скасовано");
+    loadLogs();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+route("adminlogs", async () => {
+  render(topbar("📜 Історія операцій", "menu") + `${LOADING_HTML}`);
+  try { logUsers = await api("/api/logs/users"); } catch (_e) { logUsers = []; }
+  render(topbar("📜 Історія операцій", "menu") + logFiltersHtml() + `<div id="logsbox"></div>`);
+  loadLogs();
+});
+
+async function saveMinQty(itemId) {
+  const v = document.getElementById("minqty").value.trim();
+  const min_qty = v === "" ? null : parseInt(v, 10);
+  if (min_qty !== null && (!Number.isInteger(min_qty) || min_qty < 0)) return toast("Мінімум — ціле число від 0");
+  try {
+    await api(`/api/items/${itemId}/min`, { method: "POST", body: { min_qty } });
+    toast("Мінімальний залишок збережено");
+    go("item", itemId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+let AUDIT_CATS = [];
+let auditScope = "";
+
+route("audit", async () => {
+  if (!canUsers()) throw new Error("Недостатньо прав");
+  render(topbar("📋 Ревізія", "menu") + `${LOADING_HTML}`);
+  AUDIT_CATS = await api("/api/categories");
+  render(
+    topbar("📋 Ревізія", "menu") +
+    `<p class="hint">Обери категорію, перерахуй товари на складі й внеси фактичну кількість. Розбіжності виправляться автоматично й потраплять в історію.</p>` +
+    AUDIT_CATS.map((c, i) => `<div class="card click" onclick="auditStart(${i})"><span class="title">${esc(catText(c))}</span></div>`).join("")
+  );
+});
+
+async function auditStart(i) {
+  const name = AUDIT_CATS[i];
+  if (name === undefined) return;
+  go("auditcount", name);
+}
+
+route("auditcount", async (category) => {
+  if (!canUsers()) throw new Error("Недостатньо прав");
+  auditScope = String(category);
+  render(topbar(catText(auditScope), "audit") + `${LOADING_HTML}`);
+  const items = await api("/api/items?category=" + enc(auditScope));
+  render(
+    topbar("📋 " + catText(auditScope), "audit") +
+    `<p class="hint">Вкажи, скільки є фактично. Порожнє поле = не перераховував, товар не чіпаємо.</p>` +
+    (items.length
+      ? items.map(i => `<div class="card"><div class="card-main"><div class="title">${esc(i.name)}</div><div class="sub">У системі: ${Number(i.quantity)} ${uLabel(i.unit)}</div></div><input class="auditin" type="number" min="0" inputmode="numeric" data-id="${Number(i.id)}" data-exp="${Number(i.quantity)}" placeholder="${Number(i.quantity)}" style="width:90px"></div>`).join("") +
+        `<button class="btn" style="width:100%;margin-top:10px" onclick="applyAudit()">✅ Застосувати ревізію</button>`
+      : `<div class="empty">У цій категорії товарів немає</div>`)
+  );
+});
+
+async function applyAudit() {
+  const entries = [];
+  let diffs = 0;
+  document.querySelectorAll(".auditin").forEach(inp => {
+    const v = inp.value.trim();
+    if (v === "") return;
+    const counted = parseInt(v, 10);
+    if (!Number.isInteger(counted) || counted < 0) return;
+    entries.push({ item_id: Number(inp.dataset.id), counted });
+    if (counted !== Number(inp.dataset.exp)) diffs++;
+  });
+  if (!entries.length) return toast("Внеси хоча б одну кількість");
+  if (!(await confirmDlg(`Перераховано позицій: ${entries.length}. Розбіжностей: ${diffs}. Виправити залишки в системі?`))) return;
+  try {
+    const r = await api("/api/audit/apply", { method: "POST", body: { scope: auditScope, items: entries } });
+    renderAuditResult(r);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function renderAuditResult(r) {
+  render(
+    topbar("Результат ревізії", "audit") +
+    `<div class="card"><div class="card-main"><div class="title">Ревізія: ${esc(catText(auditScope))}</div><div class="sub">Перераховано: ${Number(r.checked)} · збіглось: ${Number(r.matched)} · виправлено: ${r.changes.length}</div></div></div>` +
+    (r.changes.length ? "<h2>Розбіжності</h2>" + r.changes.map(c => `<div class="history"><b>${esc(c.name)}</b><br>Було ${Number(c.before)} → стало ${Number(c.after)} (${c.diff > 0 ? "+ надлишок " : "− нестача "}${Math.abs(Number(c.diff))} ${uLabel(c.unit)})</div>`).join("") : `<div class="empty">Розбіжностей немає 👍</div>`) +
+    (r.errors.length ? "<h2>Не вдалося виправити</h2>" + r.errors.map(e => `<div class="history" style="color:#e0433a">${esc(e)}</div>`).join("") : "") +
+    `<button class="btn" style="width:100%;margin-top:10px" onclick="go('audit')">До списку категорій</button>`
+  );
+}
+
+const EQ_STATUS = {
+  work: ["Працює", "st-work", "🟢"],
+  maintenance: ["Планове ТО", "st-maintenance", "🟡"],
+  repair: ["Ремонт обладнання", "st-repair", "🔴"],
+  line_down: ["Лінія не працює", "st-line_down", "⚫"],
+};
+const EQ_RANK = { work: 0, planned: 1, maintenance: 2, repair: 3, line_down: 4 };
+
+const WARN_COLORS = {
+  work: ["#2fa84f", "#1f7a3d", "#ffffff"],
+  maintenance: ["#2f6fed", "#1d4fb8", "#ffffff"],
+  planned: ["#f5c518", "#b38f00", "#111111"],
+  repair: ["#e0433a", "#a82a22", "#ffffff"],
+  line_down: ["#f2862b", "#b85f0b", "#ffffff"],
+};
+
+function warnIcon(kind, size = 16) {
+  const c = WARN_COLORS[kind] || WARN_COLORS.work;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="vertical-align:-3px" aria-hidden="true"><path d="M12 3 L22.5 21 H1.5 Z" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.6" stroke-linejoin="round"/><rect x="11" y="9" width="2" height="6.5" rx="1" fill="${c[2]}"/><circle cx="12" cy="18" r="1.2" fill="${c[2]}"/></svg>`;
+}
+
+function healthKind(l) {
+  if (l.health !== "work") return l.health;
+  return (l.next || l.equipment.some(e => e.next)) ? "planned" : "work";
+}
+
+function chipIcon(kind) {
+  return kind === "work" ? "" : warnIcon(kind) + " ";
+}
+
+function warnLegend() {
+  const items = [["maintenance", "планове ТО"], ["planned", "заплановано"], ["repair", "ремонт"], ["line_down", "лінія не працює"]];
+  return `<div class="warn-legend">${items.map(([k, t]) => `<span>${warnIcon(k, 14)} ${t}</span>`).join("")}</div>`;
+}
+let EQ = { workshops: [], workshop: "", lines: [], lineId: null, deleteMode: false };
+
+function stBadge(st) {
+  const s = EQ_STATUS[st] || EQ_STATUS.work;
+  return `<span class="st ${s[1]}">${s[0]}</span>`;
+}
+
+function nowLocalInput() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
+function eqRange(from, until) {
+  return `${fmtDate(from)} → ${until ? fmtDate(until) : "без кінця"}`;
+}
+
+function curLine() {
+  return EQ.lines.find(l => l.id === EQ.lineId);
+}
+
+function worstHealth(lines) {
+  return lines.reduce((w, l) => (EQ_RANK[healthKind(l)] > EQ_RANK[w] ? healthKind(l) : w), "work");
+}
+
+route("equipment", async (lineId) => {
+  render(topbar("🏭 Обладнання", "menu") + `${LOADING_HTML}`);
+  const data = await api("/api/equipment");
+  EQ.lines = data.lines;
+  EQ.workshops = data.workshops;
+  if (lineId) {
+    const l = EQ.lines.find(x => x.id === Number(lineId));
+    if (l) { EQ.lineId = l.id; EQ.workshop = l.workshop; }
+  }
+  if (!EQ.workshops.includes(EQ.workshop)) EQ.workshop = EQ.workshops[0] || "";
+  const inWs = EQ.lines.filter(l => l.workshop === EQ.workshop);
+  if (!inWs.some(l => l.id === EQ.lineId)) EQ.lineId = inWs.length ? inWs[0].id : null;
+  EQ.deleteMode = false;
+  renderEquipment();
+  loadEquipEvents();
+});
+
+function renderEquipment(typed = "") {
+  const edit = canEquip();
+  const stat = canEquipStatus();
+  const inWs = EQ.lines.filter(l => l.workshop === EQ.workshop);
+  const line = curLine();
+
+  const wsChips = EQ.workshops.map((w, i) => {
+    const h = worstHealth(EQ.lines.filter(l => l.workshop === w));
+    return `<button class="btn ${w === EQ.workshop ? "" : "secondary"}" onclick="eqPickWorkshop(${i})">${chipIcon(h)}${esc(w)}</button>`;
+  }).join("");
+  const lineChips = inWs.map(l => `<button class="btn ${l.id === EQ.lineId ? "" : "secondary"}" onclick="eqPickLine(${Number(l.id)})">${chipIcon(healthKind(l))}${esc(l.name)}</button>`).join("");
+
+  const addLineForm = edit
+    ? `<div class="form"><h2>Лінії цеху «${esc(EQ.workshop)}»</h2>${formField("Назва нової лінії", "linename", "text", "")}<div class="row"><button class="btn" onclick="eqAddLine()">＋ Додати лінію</button>${line ? `<button class="btn danger" onclick="eqDeleteLine()">－ Видалити «${esc(line.name)}»</button>` : ""}</div></div>`
+    : "";
+
+  let body = "";
+  if (!line) {
+    body = `<div class="empty">У цьому цеху ще немає ліній</div>` + addLineForm;
+  } else {
+    const lineInfo = `<div class="card"><div class="card-main"><div class="title">${esc(line.workshop)} · ${esc(line.name)}</div><div class="sub">${line.status !== "work" ? eqRange(line.from, line.until) + (line.note ? " · " + esc(line.note) : "") : `Ремонт: ${Number(line.counts.repair)} · ТО: ${Number(line.counts.maintenance)}`}${line.next ? `<br>Далі: ${esc(EQ_STATUS[line.next.status][0])} з ${fmtDate(line.next.from)}` : ""}</div></div>${stBadge(line.status)}</div>` +
+      (stat ? `<div class="row" style="margin-bottom:10px"><button class="btn" style="width:100%" onclick="eqMark(null)">⚙️ Позначити всю лінію</button></div>` : "") +
+      `<div class="row" style="margin-bottom:10px"><button class="btn secondary" style="width:100%" onclick="go('eqqr', ${Number(line.id)})">📱 QR-коди обладнання лінії</button></div>`;
+    const items = line.equipment.map(e => {
+      const detail = (e.status !== "work" ? eqRange(e.from, e.until) + (e.source === "line" ? " (через лінію)" : "") + (e.note ? " · " + esc(e.note) : "") : "") +
+        (e.next ? `${e.status !== "work" ? "<br>" : ""}Далі: ${esc(EQ_STATUS[e.next.status][0])} з ${fmtDate(e.next.from)}` : "");
+      return `<div class="card ${stat ? "click" : ""} ${EQ.deleteMode ? "deleting" : ""}" ${stat ? `onclick="eqClick(${Number(e.id)})"` : ""}><div class="card-main"><div class="title">${esc(e.name)}</div>${detail ? `<div class="sub">${detail}</div>` : ""}${EQ.deleteMode ? "" : `<div style="margin-top:6px"><button class="btn secondary" style="padding:6px 10px;font-size:14px" onclick="event.stopPropagation(); go('parts', ${Number(e.id)})">🔧 Деталі (${Number(e.parts || 0)})</button></div>`}</div>${EQ.deleteMode ? "<span>✕</span>" : stBadge(e.status)}</div>`;
+    }).join("");
+    body = lineInfo +
+      (stat ? (EQ.deleteMode ? `<p class="hint" style="color:#e0433a">Режим видалення: натисни на обладнання, яке треба прибрати зі списку.</p>` : `<p class="hint">Натисни на обладнання, щоб позначити ТО, ремонт чи повернення в роботу.</p>`) : "") +
+      (items || `<div class="empty">На цій лінії обладнання ще немає</div>`) +
+      (edit ? `<div class="form"><h2>Додати обладнання</h2>${formField("Назва обладнання", "eqname", "text", typed)}<div class="row"><button class="btn" onclick="eqAdd()">＋ Додати обладнання</button><button class="btn danger" onclick="eqToggleDelete()">${EQ.deleteMode ? "Готово" : "－ Видалити обладнання"}</button></div></div>` : "") +
+      addLineForm +
+      `<h2>Заплановані та історія</h2><div id="eqevents">${LOADING_HTML}</div>`;
+  }
+
+  render(
+    topbar("🏭 Обладнання", "menu") +
+    `<div class="form" style="margin-bottom:16px"><div class="row" style="flex-wrap:nowrap"><input type="search" id="partq" placeholder="🔍 Знайти деталь: номер, розмір, назва" style="flex:1" onkeydown="if(event.key==='Enter')partSearch()"><button class="btn" onclick="partSearch()">Знайти</button></div><div id="partresults"></div></div>` +
+    `<div class="chips">${wsChips}</div>` +
+    (lineChips ? `<div class="chips">${lineChips}</div>` : "") +
+    warnLegend() +
+    body
+  );
+}
+
+function eqPickWorkshop(i) {
+  const w = EQ.workshops[i];
+  if (w === undefined) return;
+  EQ.workshop = w;
+  const inWs = EQ.lines.filter(l => l.workshop === w);
+  EQ.lineId = inWs.length ? inWs[0].id : null;
+  EQ.deleteMode = false;
+  renderEquipment();
+  loadEquipEvents();
+}
+
+function eqPickLine(id) {
+  EQ.lineId = id;
+  EQ.deleteMode = false;
+  renderEquipment();
+  loadEquipEvents();
+}
+
+function eqToggleDelete() {
+  const typed = document.getElementById("eqname")?.value || "";
+  EQ.deleteMode = !EQ.deleteMode;
+  renderEquipment(typed);
+  loadEquipEvents();
+}
+
+function eqClick(equipId) {
+  if (!canEquipStatus()) return;
+  if (EQ.deleteMode) return canEquip() ? eqDelete(equipId) : null;
+  eqMark(equipId);
+}
+
+async function eqStatusDialog(lineId, equipId, title, after) {
+  const options = [["work", "Працює"], ["maintenance", "Планове ТО"], ["repair", "Ремонт обладнання"]];
+  if (!equipId) options.push(["line_down", "Лінія не працює"]);
+  const res = await askForm(title, [
+    { id: "status", label: "Статус", type: "select", value: "maintenance", options: options.map(([value, label]) => ({ value, label })) },
+    { id: "start", label: "Початок", type: "datetime-local", value: nowLocalInput() },
+    { id: "end", label: "Закінчення (необов’язково)", type: "datetime-local", value: "" },
+    { id: "note", label: "Примітка (необов’язково)", value: "", placeholder: "напр. заміна підшипника" },
+  ]);
+  if (!res) return;
+  try {
+    await api("/api/equipment/events", { method: "POST", body: {
+      line_id: lineId, equipment_id: equipId || null, status: res.status,
+      start: res.start, end: res.end, note: res.note.trim(),
+    } });
+    toast("Статус збережено");
+    after();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function eqMark(equipId) {
+  const line = curLine();
+  if (!line || !canEquipStatus()) return;
+  const eq = equipId ? line.equipment.find(e => e.id === equipId) : null;
+  return eqStatusDialog(line.id, equipId, eq ? eq.name : `${line.name} — уся лінія`, () => go("equipment", line.id));
+}
+
+async function eqAddLine() {
+  const name = document.getElementById("linename").value.trim();
+  if (!name) return toast("Введи назву лінії");
+  try {
+    const r = await api("/api/equipment/lines", { method: "POST", body: { workshop: EQ.workshop, name } });
+    toast("Лінію додано");
+    go("equipment", r.id);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function eqDeleteLine() {
+  const line = curLine();
+  if (!line) return;
+  const n = line.equipment.length;
+  if (!(await confirmDlg(`Видалити «${line.name}» (${EQ.workshop})? Разом із нею видалиться обладнання (${n}) та вся історія статусів.`))) return;
+  try {
+    await api("/api/equipment/lines/" + line.id, { method: "DELETE" });
+    EQ.lineId = null;
+    toast("Лінію видалено");
+    go("equipment");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function eqAdd() {
+  const name = document.getElementById("eqname").value.trim();
+  if (!name) return toast("Введи назву обладнання");
+  try {
+    await api("/api/equipment", { method: "POST", body: { line_id: EQ.lineId, name } });
+    go("equipment", EQ.lineId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function eqDelete(equipId) {
+  const line = curLine();
+  const eq = line && line.equipment.find(e => e.id === equipId);
+  if (!eq) return;
+  if (!(await confirmDlg(`Видалити «${eq.name}» зі списку? Його історія статусів теж видалиться.`))) return;
+  try {
+    await api("/api/equipment/" + equipId, { method: "DELETE" });
+    line.equipment = line.equipment.filter(e => e.id !== equipId);
+    toast("Обладнання видалено");
+    renderEquipment();
+    loadEquipEvents();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function loadEquipEvents() {
+  const box = document.getElementById("eqevents");
+  if (!box || !EQ.lineId) return;
+  const edit = canEquip();
+  const stat = canEquipStatus();
+  try {
+    const rows = await api("/api/equipment/events?line_id=" + EQ.lineId);
+    const stateLabel = { planned: "🕒 заплановано", active: "▶️ триває", finished: "✔️ завершено" };
+    box.innerHTML = rows.length ? rows.map(r => `<div class="history ${r.state === "finished" ? "reverted" : ""}"><b>${esc(EQ_STATUS[r.status][0])}</b> · ${esc(r.target)} · ${stateLabel[r.state]}<br>${eqRange(r.from, r.until)}${r.note ? "<br>📝 " + esc(r.note) : ""}<br>👤 ${esc(r.username)}${stat ? `<br>${r.state === "active" ? `<button class="btn secondary" style="margin-top:6px" onclick="eqEndEvent(${Number(r.id)})">⏹ Завершити зараз</button> ` : ""}${edit ? `<button class="btn secondary" style="margin-top:6px" onclick="eqDeleteEvent(${Number(r.id)})">🗑 Видалити запис</button>` : ""}` : ""}</div>`).join("") : `<div class="empty">Записів поки немає</div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="empty">Не вдалося завантажити: ${esc(e.message)}</div>`;
+  }
+}
+
+async function eqEndEvent(id) {
+  try {
+    await api(`/api/equipment/events/${id}/end`, { method: "POST" });
+    toast("Завершено");
+    go("equipment", EQ.lineId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function eqDeleteEvent(id) {
+  if (!(await confirmDlg("Видалити цей запис зі статусів?"))) return;
+  try {
+    await api("/api/equipment/events/" + id, { method: "DELETE" });
+    go("equipment", EQ.lineId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function partSearch() {
+  const q = (document.getElementById("partq")?.value || "").trim();
+  const box = document.getElementById("partresults");
+  if (!box) return;
+  if (q.length < 2) { box.innerHTML = `<p class="hint">Введи хоча б 2 символи</p>`; return; }
+  box.innerHTML = `<div class="center">Шукаю…</div>`;
+  try {
+    const rows = await api("/api/equipment/parts/search?q=" + enc(q));
+    box.innerHTML = rows.length
+      ? rows.map(r => `<div class="card click" onclick="go('parts', ${Number(r.equipment_id)})"><div class="card-main"><div class="title">${esc(r.equipment)}</div><div class="sub">${esc(r.workshop)} · ${esc(r.line)}<br><b>${esc(r.part)}:</b> <span style="white-space:pre-wrap">${esc(r.details)}</span></div></div></div>`).join("")
+      : `<p class="hint">Нічого не знайдено серед заповнених деталей.</p>`;
+  } catch (e) {
+    box.innerHTML = `<p class="hint">Помилка пошуку: ${esc(e.message)}</p>`;
+  }
+}
+
+let PARTS = { eqId: null, data: null, chg: null, deleteMode: false };
+
+route("parts", async (eqId) => {
+  PARTS.eqId = Number(eqId);
+  PARTS.deleteMode = false;
+  render(topbar("🔧 Деталі", "equipment") + `${LOADING_HTML}`);
+  PARTS.data = await api(`/api/equipment/${PARTS.eqId}/parts`);
+  PARTS.chg = null;
+  try { PARTS.chg = await api(`/api/equipment/${PARTS.eqId}/changes`); } catch (_e) {}
+  renderParts();
+});
+
+function renderParts(typedName = "", typedDetails = "") {
+  const d = PARTS.data;
+  const edit = canUsers();
+  const st = d.status || { status: "work" };
+  const statusBlock =
+    `<div class="card"><div class="card-main"><div class="title">Поточний статус</div><div class="sub">${st.status !== "work" ? eqRange(st.from, st.until) + (st.source === "line" ? " (через лінію)" : "") + (st.note ? " · " + esc(st.note) : "") : "Без обмежень"}</div></div>${stBadge(st.status)}</div>` +
+    `<div class="row" style="margin-bottom:10px">${canEquipStatus() ? `<button class="btn" style="flex:1" onclick="partsChangeStatus()">⚙️ Змінити статус</button>` : ""}<button class="btn secondary" style="flex:1" onclick="showEquipQR(${Number(d.equipment.id)}, '${enc(d.equipment.name)}')">📱 QR-код</button></div>`;
+  const usageBlock = `<h2>🛠 Списано на це обладнання (весь час)</h2>` +
+    ((d.usage || []).length
+      ? d.usage.map(u => `<div class="card click" onclick="go('item', ${Number(u.item_id)})"><div class="card-main"><div class="title">${esc(u.name)}</div></div><span class="qty">${Number(u.qty)} ${uLabel(u.unit)}</span></div>`).join("")
+      : `<div class="empty">Списань на це обладнання не було</div>`);
+  const changesBlock = changesBlockHtml(d.equipment.id, PARTS.chg);
+  const stateWord = { work: "Працює", maintenance: "Планове ТО", repair: "Ремонт обладнання", line_down: "Лінія не працює" };
+  const eventsBlock = (d.events || []).length
+    ? `<h2>Історія статусів</h2>` + d.events.map(e => `<div class="history"><b>${esc(stateWord[e.status] || e.status)}</b><br>${eqRange(e.from, e.until)}${e.note ? "<br>📝 " + esc(e.note) : ""}<br>👤 ${esc(e.username)}</div>`).join("")
+    : "";
+  const cards = d.parts.map((p, i) => {
+    const body = p.details
+      ? `<div class="sub" style="white-space:pre-wrap">${esc(p.details)}</div>`
+      : `<div class="sub" style="opacity:.55">не заповнено${p.hint ? " · " + esc(p.hint) : ""}</div>`;
+    return `<div class="card ${edit ? "click" : ""} ${PARTS.deleteMode ? "deleting" : ""}" ${edit ? `onclick="partClick(${i})"` : ""}><div class="card-main"><div class="title">${esc(p.name)}</div>${body}</div>${PARTS.deleteMode ? "<span>✕</span>" : ""}</div>`;
+  }).join("");
+  const form = edit
+    ? `<div class="form"><h2>Додати деталь</h2>
+        <label for="pname">Назва</label><input id="pname" list="partnames" value="${esc(typedName)}" placeholder="напр. Підшипники">
+        <datalist id="partnames">${d.suggestions.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+        <label for="pdetails">Розмір / номер / опис</label><textarea id="pdetails">${esc(typedDetails)}</textarea>
+        <div class="row"><button class="btn" onclick="partAdd()">＋ Додати деталь</button><button class="btn danger" onclick="partToggleDelete()">${PARTS.deleteMode ? "Готово" : "－ Видалити деталь"}</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn secondary" onclick="partTemplate()">📋 Стандартний набір</button><button class="btn secondary" onclick="partClearEmpty()">🧹 Прибрати порожні</button></div>
+      </div>`
+    : `<p class="hint">Змінювати деталі може зав складу.</p>`;
+  render(
+    topbar("🔧 " + d.equipment.name, "equipment") +
+    `<p class="hint">${esc(d.equipment.workshop)} · ${esc(d.equipment.line)}</p>` +
+    statusBlock + `<div id="qrholder"></div>` + changesBlock + usageBlock +
+    `<h2>🔧 Деталі</h2>` +
+    (edit && PARTS.deleteMode ? `<p class="hint" style="color:#e0433a">Режим видалення: натисни на деталь, яку треба прибрати.</p>` : (edit ? `<p class="hint">Натисни на деталь, щоб вписати або змінити розмір чи номер.</p>` : "")) +
+    (cards || `<div class="empty">Деталей поки немає</div>`) +
+    form + eventsBlock
+  );
+}
+
+function partsChangeStatus() {
+  const d = PARTS.data;
+  eqStatusDialog(d.equipment.line_id, d.equipment.id, d.equipment.name, () => go("parts", PARTS.eqId));
+}
+
+function partClick(i) {
+  const p = PARTS.data.parts[i];
+  if (!p || !canUsers()) return;
+  if (PARTS.deleteMode) return partDelete(p);
+  partEdit(p);
+}
+
+async function partEdit(p) {
+  const res = await askForm("Деталь", [
+    { id: "name", label: "Назва", value: p.name },
+    { id: "details", label: "Розмір / номер / опис", type: "textarea", value: p.details, placeholder: p.hint || "" },
+  ]);
+  if (!res) return;
+  if (!res.name.trim()) return toast("Вкажи назву деталі");
+  try {
+    await api("/api/equipment/parts/" + p.id, { method: "POST", body: { name: res.name.trim(), details: res.details.trim() } });
+    toast("Збережено");
+    go("parts", PARTS.eqId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function partAdd() {
+  const name = document.getElementById("pname").value.trim();
+  const details = document.getElementById("pdetails").value.trim();
+  if (!name) return toast("Вкажи назву деталі");
+  try {
+    await api(`/api/equipment/${PARTS.eqId}/parts`, { method: "POST", body: { name, details } });
+    go("parts", PARTS.eqId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function partToggleDelete() {
+  const n = document.getElementById("pname")?.value || "";
+  const d = document.getElementById("pdetails")?.value || "";
+  PARTS.deleteMode = !PARTS.deleteMode;
+  renderParts(n, d);
+}
+
+async function partDelete(p) {
+  if (!(await confirmDlg(`Видалити деталь «${p.name}»?`))) return;
+  try {
+    await api("/api/equipment/parts/" + p.id, { method: "DELETE" });
+    PARTS.data.parts = PARTS.data.parts.filter(x => x.id !== p.id);
+    toast("Деталь видалено");
+    renderParts();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function partTemplate() {
+  try {
+    const r = await api(`/api/equipment/${PARTS.eqId}/parts/template`, { method: "POST" });
+    toast(r.added ? `Додано деталей: ${Number(r.added)}` : "Усі деталі набору вже є");
+    go("parts", PARTS.eqId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function partClearEmpty() {
+  if (!(await confirmDlg("Видалити всі деталі, де нічого не вписано?"))) return;
+  try {
+    const r = await api(`/api/equipment/${PARTS.eqId}/parts/clear-empty`, { method: "POST" });
+    toast(`Прибрано: ${Number(r.removed)}`);
+    go("parts", PARTS.eqId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+const LOADING_HTML = `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`;
+
+function fmtLife(hours) {
+  if (hours === null || hours === undefined) return "—";
+  const total = Math.round(Number(hours) * 60);
+  const d = Math.floor(total / 1440), hh = Math.floor((total % 1440) / 60), mm = total % 60;
+  return d ? `${d} д ${hh} год` : hh ? `${hh} год ${mm} хв` : `${mm} хв`;
+}
+
+function fmtMin(m) {
+  const total = Math.round(Number(m) || 0);
+  const h = Math.floor(total / 60), r = total % 60;
+  return h && r ? `${h} год ${r} хв` : h ? `${h} год` : `${r} хв`;
+}
+
+function partCardHtml(p, eqId, manage) {
+  const run = p.running;
+  const plan = run.interval_hours
+    ? `<br>🎯 Плановий ресурс ${fmtLife(run.interval_hours)}: ${run.left >= 0 ? "залишилось " + fmtLife(run.left) : "перевищено на " + fmtLife(-run.left)}`
+    : "";
+  const soon = run.interval_hours && run.left !== null && run.left <= Math.max(24, run.interval_hours * 0.1);
+  const stats = p.avg !== null
+    ? `<br>⌀ Середнє: <b>${fmtLife(p.avg)}</b> · мін ${fmtLife(p.min)} · макс ${fmtLife(p.max)}`
+    : `<br><span class="hint">Попередніх замін ще немає, середнє з’явиться після першої заміни</span>`;
+  const rows = p.history.map(x => `<div style="margin:6px 0">${fmtLife(x.hours)}${x.failed ? " ⚠️" : ""} <span class="hint">· ${fmtDate(x.installed_at)} → ${fmtDate(x.removed_at)}</span>${manage ? ` <button class="btn danger" style="padding:0 8px;margin-left:6px" onclick="chgDelete(${Number(x.id)})">✕</button>` : ""}</div>`).join("");
+  const hist = p.history.length
+    ? `<details style="margin-top:6px"><summary>📊 Останні заміни (${p.history.length})</summary>${rows}<div class="hint">⚠️ деталь вийшла з ладу (заміна після простою)</div></details>`
+    : "";
+  return `<div class="history"><b>${esc(p.name)}</b>${p.code ? " · " + esc(p.code) : ""}
+    <br>🟢 Працює вже: <b>${fmtLife(run.hours)}</b>${soon ? ` <span class="st-soon">Скоро заміна</span>` : ""} <span class="hint">(з ${fmtDate(run.installed_at)})</span>${plan}${stats}${hist}
+    ${manage ? `<div style="margin-top:8px"><button class="btn" onclick="chgAdd(${Number(eqId)}, ${esc(JSON.stringify(p.name))})">🔄 Замінити</button> <button class="btn danger" style="margin-left:6px" onclick="chgDelete(${Number(run.id)})">✕</button></div>` : ""}</div>`;
+}
+
+function changesBlockHtml(eqId, chg) {
+  const manage = canEquip();
+  if (!chg) return `<h2>⏱ Відпрацьовані години деталей</h2><div class="empty">Не вдалося завантажити історію замін</div>`;
+  return `<h2>⏱ Відпрацьовані години деталей</h2>
+    <p class="hint">Відлік іде від моменту встановлення (0) до наступної заміни. Час ремонту, простою лінії та планового ТО не рахується.</p>` +
+    (chg.parts.map(p => partCardHtml(p, eqId, manage)).join("") || `<div class="empty">Деталей ще не додано</div>`) +
+    (manage ? `<button class="btn" style="width:100%;margin:8px 0" onclick="chgAdd(${Number(eqId)})">＋ Нова деталь / заміна</button>` : "");
+}
+
+async function chgAdd(eqId, preset) {
+  let chg;
+  try { chg = await api(`/api/equipment/${eqId}/changes`); } catch (e) { return toast(e.message); }
+  const evOptions = [{ value: "", label: "— не пов’язувати —" }].concat(chg.events.map(e => ({
+    value: String(e.id),
+    label: `${e.status === "line_down" ? "Лінія не працює" : "Ремонт"} · ${fmtDate(e.from)}${e.note ? " · " + e.note : ""}`,
+  })));
+  const fields = [];
+  if (chg.names.length) {
+    fields.push({ id: "pick", label: "Яку деталь міняємо", type: "select", value: preset || "",
+      options: [{ value: "", label: "— нова деталь —" }].concat(chg.names.map(n => ({ value: n, label: n }))) });
+  }
+  fields.push(
+    { id: "part_name", label: chg.names.length ? "Нова деталь (якщо немає у списку)" : "Деталь (назва / модель)", value: "", placeholder: "напр. Підшипник 6203" },
+    { id: "part_code", label: "Артикул (необов’язково)", value: "" },
+    { id: "installed_at", label: "Коли встановили (звідси піде відлік)", type: "datetime-local", value: nowLocalInput() },
+    { id: "interval_hours", label: "Плановий ресурс, год (необов’язково)", value: "", placeholder: "напр. 500" },
+    { id: "event_id", label: "Простій, що завершився заміною", type: "select", value: "", options: evOptions },
+    { id: "note", label: "Примітка (необов’язково)", value: "" },
+  );
+  const res = await askForm("Встановлення / заміна деталі", fields);
+  if (!res) return;
+  const name = ((res.pick || "") || res.part_name).trim();
+  if (!name) return toast("Вкажи деталь");
+  const body = {
+    part_name: name, part_code: res.part_code.trim(), installed_at: res.installed_at,
+    interval_hours: res.interval_hours.trim(), event_id: res.event_id || null, note: res.note.trim(),
+  };
+  try {
+    await api(`/api/equipment/${eqId}/changes`, { method: "POST", body });
+    toast("Збережено, відлік пішов");
+    go(lastRouteName === "mh" ? "mh" : "parts", lastRouteName === "mh" ? undefined : eqId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function chgDelete(id) {
+  if (!(await confirmDlg("Видалити цей запис? Відлік по цій деталі перерахується."))) return;
+  try {
+    await api(`/api/equipment/changes/${id}`, { method: "DELETE" });
+    toast("Видалено");
+    go("parts", PARTS.eqId);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+let MH = { stats: {}, recent: [] };
+
+route("mh", async () => {
+  render(topbar("⏱ Мотогодини та заміна деталей", "menu") + LOADING_HTML);
+  const [list, ov] = await Promise.all([api("/api/equipment/list"), api("/api/changes/overview")]);
+  EQLIST = list;
+  MH = ov;
+  renderMh();
+});
+
+function renderMh() {
+  const groups = {};
+  EQLIST.forEach(e => { const k = `${e.workshop} · ${e.line}`; (groups[k] = groups[k] || []).push(e); });
+  const eqHtml = Object.entries(groups).map(([k, arr]) => `<h2>${esc(k)}</h2>` + arr.map(e => {
+    const st = MH.stats[String(e.id)];
+    const sub = st ? `Замін: ${Number(st.count)} · остання ${fmtDate(st.last_at)}` : "Деталі ще не відстежуються";
+    return `<div class="card click" onclick="go('parts', ${Number(e.id)})"><div class="card-main"><div class="title">${esc(e.name)}</div><div class="sub">${sub}</div></div></div>`;
+  }).join("")).join("");
+  const recent = MH.recent.slice(0, 10).map(r => `<div class="history" onclick="go('parts', ${Number(r.equipment_id)})" style="cursor:pointer"><b>${esc(r.part_name)}</b>${r.part_code ? " · " + esc(r.part_code) : ""}<br>🏭 ${esc(r.equipment)} (${esc(r.workshop)} · ${esc(r.line)})<br>🕒 ${fmtDate(r.installed_at)}${r.prev_hours !== null && r.prev_hours !== undefined ? ` · попередня пропрацювала ${fmtLife(r.prev_hours)}` : ""}</div>`).join("");
+  render(
+    topbar("⏱ Мотогодини та заміна деталей", "menu") +
+    `<div class="row" style="margin-bottom:10px">${canEquip() ? `<button class="btn" style="flex:1" onclick="mhAdd()">＋ Деталь / заміна</button>` : ""}<button class="btn secondary" style="flex:1" onclick="go('downtime')">📉 Аварійні простої</button></div>
+     <p class="hint">Обери обладнання, щоб побачити, скільки годин пропрацювала кожна деталь. Той самий запис відкривається і з картки обладнання.</p>` +
+    (recent ? `<h2>Останні заміни</h2>` + recent : "") +
+    `<h2>Обладнання</h2>` + (eqHtml || `<div class="empty">Обладнання ще не додано</div>`)
+  );
+}
+
+async function mhAdd() {
+  if (!EQLIST.length) return toast("Спочатку додай обладнання");
+  const res = await askForm("Для якого обладнання?", [
+    { id: "eq", label: "Обладнання", type: "select", value: String(EQLIST[0].id),
+      options: EQLIST.map(e => ({ value: String(e.id), label: `${e.workshop} · ${e.line} · ${e.name}` })) },
+  ]);
+  if (!res) return;
+  chgAdd(Number(res.eq));
+}
+
+let DT = { period: "30", data: null };
+const DT_PERIODS = [["today", "Сьогодні"], ["7", "7 днів"], ["30", "30 днів"], ["all", "Весь час"]];
+
+route("downtime", async () => {
+  render(topbar("📉 Аварійні простої", "mh") + LOADING_HTML);
+  await dtLoad();
+});
+
+async function dtLoad() {
+  DT.data = await api("/api/downtime/stats?period=" + DT.period);
+  renderDowntime();
+}
+
+async function dtPeriod(p) {
+  DT.period = p;
+  render(topbar("📉 Аварійні простої", "mh") + LOADING_HTML);
+  try { await dtLoad(); } catch (e) { toast(e.message); }
+}
+
+function dtRow(title, sub, minutes) {
+  return `<div class="card"><div class="card-main"><div class="title">${esc(title)}</div><div class="sub">${esc(sub)}</div></div><span class="qty">${fmtMin(minutes)}</span></div>`;
+}
+
+function renderDowntime() {
+  const d = DT.data;
+  const chips = DT_PERIODS.map(([k, l]) => `<button class="btn ${DT.period === k ? "" : "secondary"}" onclick="dtPeriod('${k}')">${l}</button>`).join("");
+  const byLine = d.by_line.map(x => dtRow(x.line, `${x.workshop} · простоїв: ${Number(x.count)}`, x.minutes)).join("");
+  const byEq = d.by_equipment.slice(0, 10).map(x => dtRow(x.name, `${x.place} · простоїв: ${Number(x.count)}`, x.minutes)).join("");
+  const recent = d.recent.map(r => `<div class="history"><b>${esc(r.target)}</b> · ${r.status === "line_down" ? "лінія не працює" : "ремонт"}<br>🕒 ${eqRange(r.from, r.until)} · <b>${fmtMin(r.minutes)}</b>${r.active ? " · триває" : ""}${r.note ? "<br>📝 " + esc(r.note) : ""}${r.part ? "<br>🔧 заміна: " + esc(r.part) : ""}<br>📍 ${esc(r.place)}</div>`).join("");
+  render(
+    topbar("📉 Аварійні простої", "mh") +
+    `<div class="chips">${chips}</div>
+     <div class="card"><div class="card-main"><div class="title">${fmtMin(d.total_minutes)}</div><div class="sub">Загальний простій · випадків: ${Number(d.count)}</div></div></div>` +
+    (d.count ? `<h2>По лініях</h2>${byLine}<h2>По обладнанню</h2>${byEq}<h2>Останні простої</h2>${recent}` : `<div class="empty">Аварійних простоїв за цей період немає</div>`) +
+    (canReports() ? `<h2>📤 Звіт у Google Таблицю</h2>
+     <p class="hint">Простої за обраний період і всі заміни деталей з відпрацьованими годинами одним аркушем.</p>
+     <button class="btn" style="width:100%" onclick="dtExport()">Вивантажити в таблицю</button>
+     <div id="dtstatus" class="hint"></div>` : "")
+  );
+}
+
+async function dtExport() {
+  const status = document.getElementById("dtstatus");
+  if (status) status.textContent = "⏳ Формую таблицю…";
+  try {
+    const r = await api("/api/downtime/sheet", { method: "POST", body: { period: DT.period } });
+    if (status) status.innerHTML = `✅ Готово: простоїв ${Number(r.count)}, замін ${Number(r.changes)}.<br><a href="${esc(r.url)}" target="_blank" onclick="return openLink(this.href)">Відкрити таблицю</a>`;
+  } catch (e) {
+    if (status) status.textContent = "❌ " + e.message;
+  }
+}
+
+
+const CART_KEY = "sklad_cart";
+
+function cartGet() {
+  try {
+    const list = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch (_e) { return []; }
+}
+
+function cartSet(list) {
+  try { localStorage.setItem(CART_KEY, JSON.stringify(list)); } catch (_e) {}
+  renderCartFab();
+}
+
+function renderCartFab() {
+  let fab = document.getElementById("cartfab");
+  if (!fab) {
+    fab = document.createElement("button");
+    fab.id = "cartfab";
+    fab.onclick = () => go("cart");
+    document.body.appendChild(fab);
+  }
+  const n = cartGet().length;
+  fab.innerHTML = `${ico("cart")} Кошик · ${n}`;
+  fab.classList.toggle("on", n > 0 && currentRoute !== "cart" && tabbar.classList.contains("on"));
+}
+
+function cartAdd() {
+  const item = CART_ITEM;
+  if (!item) return;
+  const input = document.getElementById("qty");
+  const amount = parseInt(input ? input.value : "1", 10);
+  if (!Number.isInteger(amount) || amount < 1) return toast("Вкажи ціле число більше нуля");
+  const cart = cartGet();
+  const found = cart.find(x => x.id === item.id);
+  const max = Number(item.quantity) || 0;
+  if (max < 1) return toast("На складі цього товару немає");
+  if (found) found.qty = Math.min(max, found.qty + amount);
+  else cart.push({ id: item.id, name: item.name, category: item.category, unit: item.unit, qty: Math.min(max, amount), max });
+  cartSet(cart);
+  toast(`Додано в кошик (${cart.length})`);
+  haptic("success");
+}
+
+function cartStep(i, delta) {
+  const cart = cartGet();
+  if (!cart[i]) return;
+  cart[i].qty = Math.max(1, Math.min(Number(cart[i].max) || 1, cart[i].qty + delta));
+  cartSet(cart);
+  renderCart();
+}
+
+function cartRemove(i) {
+  const cart = cartGet();
+  cart.splice(i, 1);
+  cartSet(cart);
+  renderCart();
+}
+
+async function cartClear() {
+  if (!(await confirmDlg("Очистити кошик?"))) return;
+  cartSet([]);
+  renderCart();
+}
+
+route("cart", async () => {
+  if (!EQLIST.length) { try { EQLIST = await api("/api/equipment/list"); } catch (_e) {} }
+  renderCart();
+});
+
+function renderCart() {
+  const cart = cartGet();
+  const rows = cart.map((x, i) => `<div class="card cart-row"><div class="card-main"><div class="title">${esc(x.name)}</div><div class="sub">${esc(catText(x.category))} · на складі ${Number(x.max)} ${uLabel(x.unit)}</div></div><div class="mini-stepper"><button onclick="cartStep(${i}, -1)" aria-label="Менше">−</button><span>${Number(x.qty)}</span><button onclick="cartStep(${i}, 1)" aria-label="Більше">+</button></div><button class="icon-btn" onclick="cartRemove(${i})" aria-label="Прибрати">✕</button></div>`).join("");
+  render(
+    topbar("Кошик списання", "menu") +
+    (cart.length
+      ? `<p class="hint">Усе буде списано одним підтвердженням. Якщо вибереш обладнання, примітка обов’язкова.</p>${rows}
+         <div class="form" style="margin-top:12px">
+           ${eqSelectHtml()}
+           <div class="field">${ico("edit")}<input type="text" id="reason" list="reasons-list" placeholder="Примітка (необов’язково)" oninput="this.classList.remove('invalid')"></div>
+           <button class="btn" style="width:100%" onclick="cartSubmit()">Списати все (${cart.length})</button>
+           <button class="link-danger" onclick="cartClear()">${ico("trash")} Очистити кошик</button>
+         </div>`
+      : `<div class="empty">Кошик порожній. Відкрий товар і натисни «Додати в кошик».</div>`)
+  );
+}
+
+async function undoBulk(ids) {
+  let ok = 0;
+  for (const id of ids) {
+    try { await api(`/api/logs/${id}/undo`, { method: "POST" }); ok++; } catch (_e) {}
+  }
+  toast(ok === ids.length ? "Скасовано" : `Скасовано ${ok} з ${ids.length}`);
+}
+
+async function cartSubmit() {
+  const cart = cartGet();
+  if (!cart.length) return;
+  const eqv = document.getElementById("eqsel")?.value || "";
+  const reasonEl = document.getElementById("reason");
+  const reason = (reasonEl?.value || "").trim();
+  if (eqv && !reason) {
+    if (reasonEl) reasonEl.classList.add("invalid");
+    await alertDlg("Вкажіть, куди списали");
+    if (reasonEl) reasonEl.focus();
+    return;
+  }
+  if (!(await confirmDlg(`Списати ${cart.length} поз. зі складу?`))) return;
+  try {
+    const body = { items: cart.map(x => ({ item_id: x.id, qty: x.qty })), reason };
+    if (eqv) body.equipment_id = Number(eqv);
+    const r = await api("/api/items/bulk-writeoff", { method: "POST", body });
+    cartSet([]);
+    haptic("success");
+    snack(`Списано ${r.log_ids.length} поз.`, "Скасувати", () => undoBulk(r.log_ids), 8000);
+    go("menu");
+  } catch (e) {
+    haptic("error");
+    toast(e.message);
+  }
+}
+
+async function webhookAction(action) {
+  const out = document.getElementById("whstatus");
+  if (out) out.textContent = "⏳ Зачекай…";
+  try {
+    const r = await api("/api/admin/telegram/webhook", { method: "POST", body: { action } });
+    if (out) out.textContent = (r.active ? "✅ Привітання бота увімкнено." : "Привітання бота вимкнено.") + (r.error ? " Остання помилка Telegram: " + r.error : "");
+  } catch (e) {
+    if (out) out.textContent = "❌ " + e.message;
+  }
+}
+
+async function boot() {
+  try {
+    if (!tg || !initData) {
+      throw new Error("Відкрий Mini App через Telegram, щоб передати дані авторизації.");
+    }
+    ME = await api("/api/me");
+    if (ME.status === "removed") {
+      render(topbar("Доступ закрито", null) + `<div class="center">Адміністратор закрив вам доступ до складу.</div>`);
+      return;
+    }
+    if (!ME.profile_done) {
+      renderProfile(true);
+      return;
+    }
+    if (ME.status === "pending") {
+      render(
+        topbar("Очікування підтвердження", null) +
+        `<div class="center">Ваш запит на доступ до складу надіслано адміністратору.<br><br>Після підтвердження закрийте та знову відкрийте застосунок.</div>`
+      );
+      return;
+    }
+    const qs = new URLSearchParams(location.search);
+    const page = qs.get("page");
+    if (page === "parts" && Number(qs.get("id")) > 0) {
+      await go("parts", Number(qs.get("id")));
+      return;
+    }
+    if (page === "deficit" || page === "equipment" || (page === "admin" && canUsers())) {
+      await go(page);
+      return;
+    }
+    await go("menu");
+  } catch (e) {
+    render(
+      topbar("Не вдалося увійти", null) +
+      `<div class="center">${esc(e.message)}<br><br><button class="btn" onclick="boot()">Спробувати ще раз</button></div>`
+    );
+  }
+}
+
+window.addEventListener("beforeunload", stopScanner);
+boot();
+</script>
+</body>
+</html>
