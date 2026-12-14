@@ -1107,7 +1107,8 @@ function renderProfile(gate) {
        <p class="hint">⚠️ Пароль тут не вказуй: зберігається лише імʼя та логін.</p>
        <button class="btn" style="width:100%" onclick="saveProfile(${gate ? "true" : "false"})">${gate ? "Зберегти й увійти" : "Зберегти"}</button>
        ${!gate && done ? `<button class="btn danger" style="width:100%;margin-top:10px" onclick="profileLogout()">Вийти з профілю</button>` : ""}
-     </div>` + (gate ? "" : notifyBlockHtml())
+     </div>` + (gate ? "" : notifyBlockHtml()) +
+    (gate ? "" : `<p class="hint" style="text-align:center;margin:18px 0 6px;font-size:12px">Версія застосунку: ${APP_VERSION}</p>`)
   );
 }
 
@@ -2512,6 +2513,7 @@ async function dtExport() {
 }
 
 
+const APP_VERSION = "14.12.2026 · 11:41 · м’які значки";
 const CART_KEY = "sklad_cart";
 
 function cartGet() {
