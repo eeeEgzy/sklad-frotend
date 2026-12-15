@@ -381,6 +381,53 @@
   .snack button { background: none; border: none; color: #8fb0ff; font-weight: 700; font-size: 14px; cursor: pointer; padding: 4px 6px; }
   .dlg-text { margin: 4px 0 16px; font-size: 15px; line-height: 1.45; }
   .modal { border-radius: 20px; }
+
+  /* Візуальне оформлення нижньої навігації — без змін функціоналу */
+  #tabbar {
+    left: 10px;
+    right: 10px;
+    bottom: calc(8px + var(--fs-bottom));
+    max-width: 620px;
+    margin: 0 auto;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--bg) 76%, transparent);
+    -webkit-backdrop-filter: saturate(1.5) blur(20px);
+    backdrop-filter: saturate(1.5) blur(20px);
+    border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+    border-radius: 22px;
+    box-shadow: 0 8px 28px rgba(20, 25, 35, 0.12);
+    padding-bottom: 0;
+  }
+
+  #tabbar .tabs {
+    max-width: 100%;
+  }
+
+  .tab {
+    color: color-mix(in srgb, var(--hint) 68%, transparent);
+    opacity: 0.78;
+    transition: color .18s ease, opacity .18s ease, transform .15s ease;
+  }
+
+  .tab .ico {
+    stroke-width: 1.55;
+  }
+
+  .tab.active {
+    color: var(--text);
+    opacity: 1;
+  }
+
+  .tab.active::before {
+    inset: 6px 5px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface2) 82%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab, .tico { transition: none; }
+  }
+
 </style>
 </head>
 <body>
