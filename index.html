@@ -428,6 +428,22 @@
     .tab, .tico { transition: none; }
   }
 
+  /* Оновлені контурні значки нижньої навігації */
+  .tab .ico {
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .tab.active .ico {
+    stroke-width: 2.05 !important;
+  }
+  .tico { transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+  .tab:active .tico { transform: scale(.94); }
+
 </style>
 </head>
 <body>
@@ -802,6 +818,17 @@ function alertDlg(msg) {
   return dialog({ text: String(msg), ok: "Зрозуміло" }).then(() => undefined);
 }
 
+const TAB_ICON_PATHS = {
+  home: '<path d="m3.5 10.7 8.5-7 8.5 7"/><path d="M5.8 9.5v10.2h12.4V9.5"/><path d="M9.5 19.7v-6.1h5v6.1"/>',
+  box: '<path d="m12 3.4 8.2 4.3v8.6L12 20.6l-8.2-4.3V7.7L12 3.4Z"/><path d="m3.8 7.8 8.2 4.4 8.2-4.4M12 12.2v8.2"/>',
+  factory: '<path d="M3.5 20V9.8l5.3 3.1V9.8l5.3 3.1V6.5h6.4V20H3.5Z"/><path d="M7.2 16.7h.1M11 16.7h.1M16.3 10h.1M16.3 13.3h.1M16.3 16.6h.1"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.2 6h.1M4.2 12h.1M4.2 18h.1"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.6-3.5 3.4-5.5 7.5-5.5s6.9 2 7.5 5.5"/>'
+};
+function tabIco(name) {
+  return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON_PATHS[name] || ""}</svg>`;
+}
+
 const TABS = [
   { id: "home", icon: "home", label: "Головна", route: "menu", routes: ["menu", "search", "deficit", "reports", "scan"] },
   { id: "stock", icon: "box", label: "Склад", route: "categories", routes: ["categories", "items", "item", "audit", "auditcount", "cart"] },
@@ -812,7 +839,7 @@ const TABS = [
 let currentRoute = "menu";
 const tabbar = document.createElement("nav");
 tabbar.id = "tabbar";
-tabbar.innerHTML = `<div class="tabs">${TABS.map(t => `<button class="tab" data-tab="${t.id}" onclick="go('${t.route}')"><span class="tico">${ico(t.icon, "back")}${ico(t.icon)}</span><span>${t.label}</span></button>`).join("")}</div>`;
+tabbar.innerHTML = `<div class="tabs">${TABS.map(t => `<button class="tab" data-tab="${t.id}" onclick="go('${t.route}')"><span class="tico">${tabIco(t.icon)}</span><span>${t.label}</span></button>`).join("")}</div>`;
 document.body.appendChild(tabbar);
 
 function syncTabbar() {
